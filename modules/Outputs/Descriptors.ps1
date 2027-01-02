@@ -205,7 +205,7 @@ function Get-RowDescriptor {
     # of one longer than $LongValueLength only its length is given. The label
     # stands first unless a piece that replaces it has a value. A row of
     # several attempts says first which of how many it stands at
-    # ($AttemptLabels) and last until when or since when they went on, with how
+    # ($AttemptLabels; of several actions alike $FoldedKinds) and last until when or since when they went on, with how
     # many are in the date window where not all are; the first row of a logon
     # that got in after refused ones, after how many,
     # 'from there' where the phrase gives the address, else from what the Host
@@ -229,7 +229,14 @@ function Get-RowDescriptor {
     $phrase = $ActionKinds[$action][0]['Label']
     $ofPart = $null
     if ($Part -cin 'first', 'last', 'end') { $ofPart = Get-TwoRowPhrase -Row $Row -Part $Part }
-    if ($null -ne $ofPart -and $ofPart['Texts'].ContainsKey($phrase)) { $phrase = $ofPart['Texts'][$phrase] }
+    $wordedAnew = @{}
+    if ($null -ne $ofPart) { $wordedAnew = $ofPart['Texts'] }
+    $several = $CompiledHelperTypes['AttemptRunRow']::RunOf($Row)
+    if ($null -ne $Row['Repeats']) {
+        $kind = $several['Kind']
+        $wordedAnew = @{ $kind['Text'] = $kind['SeveralText'].Replace('<number>', (Format-Count $several['Count'])) }
+    }
+    if ($wordedAnew.ContainsKey($phrase)) { $phrase = $wordedAnew[$phrase] }
     $attempts = $Row['Attempts']
     if ($null -ne $attempts) {
         $number = Format-Count $attempts['Count']
@@ -283,7 +290,7 @@ function Get-RowDescriptor {
             }
             if ($value.Length -gt $DescriptorValueLength) { $value = Get-DescriptorValue -Value $value }
             $text = $field['Text']
-            if ($null -ne $ofPart -and $ofPart['Texts'].ContainsKey($text)) { $text = $ofPart['Texts'][$text] }
+            if ($wordedAnew.ContainsKey($text)) { $text = $wordedAnew[$text] }
             $filled[$number] = @{ Place = $field['FieldPlace']; RecordKind = $field['RecordKind']; Replaces = $field['InsteadOfLabel']; Text = $text.Replace('{}', $value) }
         }
         $said = $filled.Values
@@ -295,15 +302,15 @@ function Get-RowDescriptor {
             if ($piece['Replaces']) { $phrase = $piece['Text'] } else { $phrase += $piece['Text'] }
         }
     }
-    if ($null -ne $attempts) {
-        $isSpray = $null -ne $attempts['Spray']
+    if ($null -ne $several) {
+        $isSpray = $null -ne $several['Spray']
         if ($isSpray) { $phrase = Get-SprayPhrase -Row $Row }
         if ($Part -ceq 'last') {
-            if ($isSpray) { $phrase += ', last of ' + (Format-Count $attempts['Count']) + ' refused logons' } else { $phrase = 'Last of ' + $phrase }
+            if ($isSpray) { $phrase += ', last of ' + (Format-Count $several['Count']) + ' refused logons' } else { $phrase = 'Last of ' + $phrase }
             $phrase += ', since ' + (Format-PhraseTime -Time $Row['Time'] -KnownUtc $Row['TimeKnownUtc'])
         } else {
-            if ($isSpray) { $phrase += ', first of ' + (Format-Count $attempts['Count']) + ' refused logons' } else { $phrase = 'First of ' + $phrase }
-            $phrase += ', until ' + (Format-PhraseTime -Time $attempts['Last']['Time'] -KnownUtc $attempts['Last']['KnownUtc'])
+            if ($isSpray) { $phrase += ', first of ' + (Format-Count $several['Count']) + ' refused logons' } else { $phrase = 'First of ' + $phrase }
+            $phrase += ', until ' + (Format-PhraseTime -Time $several['Last']['Time'] -KnownUtc $several['Last']['KnownUtc'])
         }
         $inWindow = $CompiledHelperTypes['AttemptRunRow']::TellInWindow($Row)
         if ($inWindow -cne '') { $phrase += ', ' + $inWindow }

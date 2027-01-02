@@ -69,32 +69,47 @@ namespace Noctuary.Helpers {
         }
 
         // What the outputs write as Details. shown: the row as they speak of it
-        // (Get-ShownRow), the same object but for a row of several attempts, of
+        // (Get-ShownRow), the same object but for a row of several actions, of
         // several files, or of a report of a wake that gives no time of the
         // sleep. Of one of several attempts: how many there were, and in the date
         // window, the first and the last, what all share, then the fields that are
-        // not the same in every one. Of a password spray, after the times, the
+        // not the same in every one. Of several actions alike the same, in the words
+        // of their kind, with the longest session. Of a password spray, after the times, the
         // accounts tried and let in. Of a logon that got in after refused ones:
         // those, at the end; so too the errors of a PowerShell engine.
         public List<Detail> Of(Row row, Row shown) {
             List<Detail> details = OfRecords(shown);
             if (row.RefusedBefore != null) { AddRefused(details, row.RefusedBefore); }
             if (row.EngineErrors != null) { AddEngineErrors(details, row.EngineErrors); }
-            if (row.Attempts == null) { return details; }
+            Hashtable run = AttemptRunRow.RunOf(row);
+            if (run == null) { return details; }
+            string one = "attempt", several = "attempts";
+            if (row.Repeats != null) {
+                IDictionary words = PowerShellValue.ReadTable(run["Kind"]);
+                one = PowerShellValue.ReadText(words["One"]);
+                several = PowerShellValue.ReadText(words["Several"]);
+            }
             List<Detail> all = new List<Detail>();
-            string kind = ((KeptRecord)PowerShellValue.Unwrap(row.Attempts["Shared"])).Kinds[0];
-            IDictionary last = PowerShellValue.ReadTable(row.Attempts["Last"]);
-            string number = OutputText.OfCount(PowerShellValue.ReadNumber(row.Attempts["Count"]));
+            string kind = ((KeptRecord)PowerShellValue.Unwrap(run["Shared"])).Kinds[0];
+            IDictionary last = PowerShellValue.ReadTable(run["Last"]);
+            string number = OutputText.OfCount(PowerShellValue.ReadNumber(run["Count"]));
             string inWindow = AttemptRunRow.TellInWindow(row);
             if (inWindow.Length > 0) { number += " (" + inWindow + ")"; }
-            all.Add(new Detail { Label = "Attempts", Value = number, RecordKind = kind });
-            all.Add(DescribeAttempt("First attempt", row.Time.Value, row.TimeKnownUtc, kind));
-            all.Add(DescribeAttempt("Last attempt", ReadTime(last), PowerShellValue.ReadFlag(last["KnownUtc"]), kind));
-            if (row.Attempts["Spray"] != null) { AddSpray(all, PowerShellValue.ReadTable(row.Attempts["Spray"]), kind); }
+            all.Add(new Detail { Label = char.ToUpperInvariant(several[0]) + several.Substring(1), Value = number, RecordKind = kind });
+            all.Add(DescribeAttempt("First " + one, row.Time.Value, row.TimeKnownUtc, kind));
+            all.Add(DescribeAttempt("Last " + one, ReadTime(last), PowerShellValue.ReadFlag(last["KnownUtc"]), kind));
+            if (run["Spray"] != null) { AddSpray(all, PowerShellValue.ReadTable(run["Spray"]), kind); }
+            if (row.Repeats != null) { all.Add(new Detail { Label = "Longest session", Value = DescribeLongest(run), RecordKind = kind }); }
             all.AddRange(details);
-            string differing = DescribeDiffering(PowerShellValue.ReadTable(row.Attempts["Differ"]), kind);
-            if (differing.Length > 0) { all.Add(new Detail { Label = "Not the same in every attempt", Value = differing, RecordKind = kind }); }
+            string differing = DescribeDiffering(PowerShellValue.ReadTable(run["Differ"]), kind, row.Repeats != null);
+            if (differing.Length > 0) { all.Add(new Detail { Label = "Not the same in every " + one, Value = differing, RecordKind = kind }); }
             return all;
+        }
+
+        private static string DescribeLongest(IDictionary repeats) {
+            if (repeats["LongestTicks"] == null) { return "not known"; }
+            long notKnown = PowerShellValue.ReadNumber(repeats["NotKnown"]);
+            return "at most " + LengthInWholeSeconds((long)repeats["LongestTicks"]) + (notKnown == 0 ? "" : ", not known for " + OutputText.OfCount(notKnown));
         }
 
         private static void AddSpray(List<Detail> details, IDictionary spray, string kind) {
@@ -165,13 +180,19 @@ namespace Noctuary.Helpers {
 
         // The fields that are not the same in every attempt, by how many values each
         // has: those Details gives of such a record, which are those with a label.
-        private string DescribeDiffering(IDictionary differ, string kind) {
+        // withUnlabelled: the others too, by their own names, as of actions told as
+        // alike in everything but the time.
+        private string DescribeDiffering(IDictionary differ, string kind, bool withUnlabelled) {
             List<string> fields = new List<string>();
             foreach (DictionaryEntry field in differ) {
                 IDictionary held = PowerShellValue.ReadTable(field.Value);
                 long values = PowerShellValue.ReadNumber(held["Values"]);
-                string label;
-                if (values == 0 || !tables.FieldLabels.TryGetValue(kind + "\n" + PowerShellValue.ReadText(field.Key), out label)) { continue; }
+                string name = PowerShellValue.ReadText(field.Key), label;
+                if (values == 0) { continue; }
+                if (!tables.FieldLabels.TryGetValue(kind + "\n" + name, out label)) {
+                    if (!withUnlabelled) { continue; }
+                    label = name;
+                }
                 string number = values == 1 ? "1 value" : OutputText.OfCount(values) + " values";
                 if (PowerShellValue.ReadFlag(held["LeftOut"])) { number += ", not recorded in some"; }
                 fields.Add(label + " (" + number + ")");
@@ -315,9 +336,10 @@ namespace Noctuary.Helpers {
         // d.hh:mm:ss, as the accounts output has it, a part of a second counted as a
         // whole one, and none as one: what the length is at most.
         private static string LengthInWholeSeconds(long ticks) {
-            long seconds = Math.Max(1, (ticks + TimeSpan.TicksPerSecond - 1) / TimeSpan.TicksPerSecond);
-            return TimeSpan.FromTicks(seconds * TimeSpan.TicksPerSecond).ToString(@"d\.hh\:mm\:ss", CultureInfo.InvariantCulture);
+            return TimeSpan.FromTicks(WholeSeconds(ticks) * TimeSpan.TicksPerSecond).ToString(@"d\.hh\:mm\:ss", CultureInfo.InvariantCulture);
         }
+
+        internal static long WholeSeconds(long ticks) { return Math.Max(1, (ticks + TimeSpan.TicksPerSecond - 1) / TimeSpan.TicksPerSecond); }
 
         // Step 5, of one record. The account fields of one record and side are one
         // account; a party that Account gives is left out.

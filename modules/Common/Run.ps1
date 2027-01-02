@@ -206,7 +206,7 @@ function New-RunState {
                                     # dictionary; $null with no -IndicatorPath
         CaseIndicatorLines = $null  # and to the lines of the programs output it is on: as CaseIndicatorRows; $null with none tested
         CaseIndicatorFileLines = $null # and to the lines of the files output it is on: as CaseIndicatorLines
-        CaseIndicatorAttempts = $null # and to the attempts those rows stand for, a row of one being one: as CaseIndicatorRows
+        CaseIndicatorAttempts = $null # and to the attempts or repeats those rows stand for, a row of one being one: as CaseIndicatorRows
         ClearedSigns  = @()         # the signs known ordinary forms took off rows, @{ Indicator; Form; Grade; RestsOn; Rows }: a
                                     # List[object] once made
         EngineSignRows = 0          # the rows of a PowerShell engine's start with a sign of its HostApplication

@@ -407,6 +407,13 @@ $TableShapes = @{
         }
     }
     AttemptLabels = @{ Form = 'rows'; Fields = @{ Action = 'string'; Label = 'string' } }
+    FoldedKinds = @{
+        Form   = 'rows'
+        Fields = @{
+            Action = 'string'; RecordKind = 'string'; SidField = 'string'; NameField = 'string'; KeyFields = 'string-list'; PauseSeconds = 'integer'
+            EndedVia = 'string'; One = 'string'; Several = 'string'; Text = 'string'; SeveralText = 'string'
+        }
+    }
     OpenValueLabels = @{
         Form   = 'rows'
         Fields = @{ Label = 'string'; Field = 'string'; RecordKind = 'string'; WhereField = 'string'; WhereValue = 'string'; NotBeside = 'string-list' }
@@ -1440,6 +1447,7 @@ function Test-TableReference {
         @('AttemptRuns', 'Action', 'kind of action', $false), @('AttemptRuns', 'RecordKind', 'record kind', $false), @('AttemptRuns', 'EndedBy', 'record kind', $false),
         @('AttemptRuns', 'Anonymous', 'record kind', $false),
         @('AttemptLabels', 'Action', 'kind of action', $false),
+        @('FoldedKinds', 'Action', 'kind of action', $false), @('FoldedKinds', 'RecordKind', 'record kind', $false),
         @('OpenValueLabels', 'RecordKind', 'record kind', $false), @('OpenValueLabels', 'NotBeside', 'record kind', $false)
     )
     foreach ($reference in $references) {
@@ -1809,7 +1817,7 @@ function Assert-TableReference {
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
         OwnDescriptorPieces = $OwnDescriptorPieces; OwnDetailOrder = $OwnDetailOrder; DataParts = $DataParts; ClockFields = $ClockFields
         ValueMeanings = $ValueMeanings; MessageReferences = $MessageReferences; MessageTexts = $MessageTexts
-        AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels; OpenValueLabels = $OpenValueLabels
+        AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels; FoldedKinds = $FoldedKinds; OpenValueLabels = $OpenValueLabels
         # Stage 3: 3-evaluator/forms
         CriticalityLevels = $CriticalityLevels; HostRoleWords = $HostRoleWords; FileRecordKinds = $FileRecordKinds; KnowledgeGaps = $KnowledgeGaps
         Indicators = $Indicators; IndicatorTests = $IndicatorTests; ProgramNames = $ProgramNames; IndicatorsLeftOut = $IndicatorsLeftOut

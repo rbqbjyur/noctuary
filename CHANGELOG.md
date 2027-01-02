@@ -114,6 +114,19 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     in use, first recorded <time> (over 3 h)`. The one row of before said `in use from`
     its first record, which is not when the use began. How many times SRUM recorded it
     is in Details, `Times recorded`.
+- Network logons of another host's computer account that follow one another, alike in
+  everything but the time, are one action: `First of 232 network logons by account PC2$,
+  whose name ends in $ from 10.0.0.30, until <time>` and `Last of 232 ..., since
+  <time>`, in place of a row for each. The account, address, authentication package,
+  level, matches and caveats are the same for all of them. A pause of an hour, a start
+  or stop of Windows, and the clock set back to before the last one begin a new one. A
+  logon that differs, or whose session lasted over an hour, keeps its own row. A name
+  that ends in `$` is not enough: a record has to show the account as a computer's, or a
+  service ticket to have been issued for it, which a managed service account can give
+  too. Details give the number, the first and the last, and the longest session. JSON
+  Lines has them in a new key, `Repeats`, and every record in `Records`. With a date
+  window the action is whole, and says how many of its logons are in the window. The
+  overview counts each logon.
 - These lengths count the time the host slept. None is given where the clock was set
   forward by a minute or more in between for another reason, or was changed over a stop
   of Windows, since the time that passed cannot be told then.

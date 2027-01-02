@@ -1087,6 +1087,24 @@ $AttemptLabels = @(
     @{ Action = 'cached interactive logon refused'; Label = '{} refused interactive logons with cached credentials (logon type 11)' }
 )
 
+# The actions of which those that follow one another, alike in everything but the
+# time, are one row (src\RepeatFolder.cs; our own choice): each of Action alone, by
+# one record of RecordKind. What is shown of them has to be the same; KeyFields,
+# the record's own values that have to be the same beside it, an address however
+# it is written. Another PauseSeconds or more after the last is a run of its own.
+# SidField and NameField: the account, which Get-ComputerAccountSid has to hold
+# for another host's computer account. EndedVia: what a session's end is taken in by (Via); one that
+# lasted longer than the pause is a row of its own. The words: One and Several of
+# them, and SeveralText, what Text, a text of the action's phrase, reads on their
+# rows, after 'First of' or 'Last of', <number> their number.
+$FoldedKinds = @(
+    @{ Action = 'network logon of a name ending in $'; RecordKind = 'Security 4624 type 3'
+       SidField = 'TargetUserSid'; NameField = 'TargetUserName'
+       KeyFields = @('TargetUserSid', 'IpAddress', 'AuthenticationPackageName'); PauseSeconds = 3600; EndedVia = 'logon session ended by'
+       One = 'logon'; Several = 'logons'
+       Text = 'A network logon by account {}, whose name ends in $'; SeveralText = '<number> network logons by account {}, whose name ends in $' }
+)
+
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
 # acted is not settled. It is shown for what it is and names nobody in Account.
