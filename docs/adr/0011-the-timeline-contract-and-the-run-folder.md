@@ -668,11 +668,17 @@ searching, not reading, so it takes no time on row heights or colour
   the pause that ends a run: a network logon of another
   host's computer account (by account, address and authentication package; an
   hour), a failed security intelligence update (by its error and its source, not
-  by the address asked, which holds the versions of the day; six hours), and a
+  by the address asked, which holds the versions of the day; six hours), a
   share on another host that could not be opened (by share, reason and status; an
-  hour). One whose record has no value in one of these is never in a run: what is
-  not known is not the same. The last two are put down to nobody and have no
-  session. That a logon is by a computer's account is told by a record of the
+  hour), and an error report of the one event name `WUDFVerifierFailure` (by all
+  its parameters, read as one text, so that another failure code is another run;
+  an hour). One whose record has no value in one of these is never in a run: what
+  is not known is not the same. The last three are put down to nobody and have no
+  session. An error report can have several records, which have to be alike in
+  these too; it counts once, at its first, and Details does not say when the
+  others were written. The parameters are in the Details of a run alone, since
+  those of one report give its whole text. That a logon is by a computer's
+  account is told by a record of the
   account, or by a sign that the knowledge base holds: its domain's group of
   computers at a logon, or a service ticket issued for it. The last is no proof,
   since a managed

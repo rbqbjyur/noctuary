@@ -74,10 +74,10 @@ namespace Noctuary.Helpers {
         // sleep. Of one of several attempts: how many there were, and in the date
         // window, the first and the last, what all share, then the fields that are
         // not the same in every one. Of several actions alike the same, in the words
-        // of their kind, of logons with the longest session. Of a password spray,
-        // after the times, the accounts tried and let in. Of a logon that got in
-        // after refused ones: those, at the end; so too the errors of a PowerShell
-        // engine.
+        // of their kind, of logons with the longest session, and with the part of
+        // their text that the kind names. Of a password spray, after the times, the
+        // accounts tried and let in. Of a logon that got in after refused ones:
+        // those, at the end; so too the errors of a PowerShell engine.
         public List<Detail> Of(Row row, Row shown) {
             List<Detail> details = OfRecords(shown);
             if (row.RefusedBefore != null) { AddRefused(details, row.RefusedBefore); }
@@ -85,15 +85,18 @@ namespace Noctuary.Helpers {
             Hashtable run = AttemptRunRow.RunOf(row);
             if (run == null) { return details; }
             string one = "attempt", several = "attempts";
+            string textPart = "";
             bool haveSessions = false;
             if (row.Repeats != null) {
                 IDictionary words = PowerShellValue.ReadTable(run["Kind"]);
                 one = PowerShellValue.ReadText(words["One"]);
                 several = PowerShellValue.ReadText(words["Several"]);
+                textPart = PowerShellValue.ReadText(words["TextPart"]);
                 haveSessions = PowerShellValue.ReadText(words["EndedVia"]).Length > 0;
             }
             List<Detail> all = new List<Detail>();
-            string kind = ((KeptRecord)PowerShellValue.Unwrap(run["Shared"])).Kinds[0];
+            KeptRecord shared = (KeptRecord)PowerShellValue.Unwrap(run["Shared"]);
+            string kind = shared.Kinds[0];
             IDictionary last = PowerShellValue.ReadTable(run["Last"]);
             string number = OutputText.OfCount(PowerShellValue.ReadNumber(run["Count"]));
             string inWindow = AttemptRunRow.TellInWindow(row);
@@ -104,6 +107,7 @@ namespace Noctuary.Helpers {
             if (run["Spray"] != null) { AddSpray(all, PowerShellValue.ReadTable(run["Spray"]), kind); }
             if (haveSessions) { all.Add(new Detail { Label = "Longest session", Value = DescribeLongest(run), RecordKind = kind }); }
             all.AddRange(details);
+            if (textPart.Length > 0) { AddOfRecord(all, textPart, shared, textPart, kind); }
             string differing = DescribeDiffering(PowerShellValue.ReadTable(run["Differ"]), kind, row.Repeats != null);
             if (differing.Length > 0) { all.Add(new Detail { Label = "Not the same in every " + one, Value = differing, RecordKind = kind }); }
             return all;

@@ -22,6 +22,7 @@ namespace Noctuary.Helpers {
         private readonly IDictionary kind; // a row of $FoldedKinds
         private readonly string action;
         private readonly string recordKind;
+        private readonly string textPart;
         private readonly string sidField;
         private readonly string nameField;
         private readonly string[] keyFields;
@@ -41,6 +42,7 @@ namespace Noctuary.Helpers {
             kind = foldedKind;
             action = PowerShellValue.ReadText(kind["Action"]);
             recordKind = PowerShellValue.ReadText(kind["RecordKind"]);
+            textPart = PowerShellValue.ReadText(kind["TextPart"]);
             sidField = PowerShellValue.ReadText(kind["SidField"]);
             nameField = PowerShellValue.ReadText(kind["NameField"]);
             keyFields = PowerShellValue.ReadTexts(kind["KeyFields"]);
@@ -51,15 +53,16 @@ namespace Noctuary.Helpers {
             attemptFields = new AttemptFields(DetailTables.ReadFieldRoles(fieldRoles), DetailTables.ReadNoValues(specialValues));
         }
 
-        // Whether a row is of the kind: its action, and where the kind names an
-        // account, by one that the records show, or a sign, to be another host's
-        // computer account (Get-ComputerAccountSid). Its name is asked only whether
-        // it is the examined host's own, which cannot be told where the host's is
-        // not known.
+        // Whether a row is of the kind: its action, by a record that has the part of a
+        // text that the kind names, and where it names an account, by one that the
+        // records show, or a sign, to be another host's computer account
+        // (Get-ComputerAccountSid). Its name is asked only whether it is the examined
+        // host's own, which cannot be told where the host's is not known.
         public bool IsOfKind(Row row) {
             if (row.Actions[0] != action) { return false; }
             KeptRecord record = RowTimes.ReadRecord(row.Records[0]);
             if (Array.IndexOf(record.Kinds, recordKind) < 0) { return false; }
+            if (textPart.Length > 0 && !record.Fields.ContainsKey(textPart)) { return false; }
             if (sidField.Length == 0) { return true; }
             return hostName.Length > 0 && computerSids.Contains(ReadField(record, sidField))
                 && !ClauseEvaluator.IsHostAccount(ReadField(record, nameField), hostName);
@@ -91,15 +94,23 @@ namespace Noctuary.Helpers {
 
         private static IEnumerable<object> ReadRows(IList rows) { foreach (object row in rows) { yield return PowerShellValue.Unwrap(row); } }
 
-        // Whether nothing a row has would be lost in a run: one record of its own
-        // and what it took in of its session's end. A logon after refused ones, which
-        // says so, and a session that lasted longer than the pause stand apart. So
-        // does a row whose record has no value in a key field: what is not known is
-        // not the same.
+        // Whether nothing but times would be lost of a row in a run: records of the
+        // kind alone, when each was written, and what it took in of its session's end.
+        // A logon after refused ones, which says so, and a session that lasted longer
+        // than the pause stand apart. So does a row with a record that has no value in
+        // a key field, or another than the first: what is not known is not the same.
         private bool CanRepeat(Row row) {
-            if (row.Time == null || row.OrderTicks < 0 || row.Records.Length != 1 || row.OtherTimes.Length != 0 || row.RefusedBefore != null) { return false; }
-            KeptRecord record = RowTimes.ReadRecord(row.Records[0]);
-            foreach (string field in keyFields) { if (attemptFields.NoValuesOf(record.Kinds, field).Contains(ReadField(record, field))) { return false; } }
+            if (row.Time == null || row.OrderTicks < 0 || row.RefusedBefore != null) { return false; }
+            KeptRecord first = RowTimes.ReadRecord(row.Records[0]);
+            foreach (object given in row.Records) {
+                KeptRecord record = RowTimes.ReadRecord(given);
+                if (Array.IndexOf(record.Kinds, recordKind) < 0) { return false; }
+                foreach (string field in keyFields) {
+                    string value = ReadField(record, field);
+                    if (value != ReadField(first, field) || attemptFields.NoValuesOf(record.Kinds, field).Contains(value)) { return false; }
+                }
+            }
+            foreach (object given in row.OtherTimes) { if (PowerShellValue.ReadText(PowerShellValue.ReadTable(given)["Label"]) != row.TimeLabel) { return false; } }
             foreach (object given in row.CrossReferences) {
                 IDictionary reference = PowerShellValue.ReadTable(given);
                 if (!PowerShellValue.ReadFlag(reference["TakenIn"]) || PowerShellValue.ReadText(reference["Via"]) != endedVia) { return false; }
@@ -142,10 +153,11 @@ namespace Noctuary.Helpers {
         // time, its own values and how its period lies to the date window.
         private string KeyOf(Row row, string[] windowCaveats) {
             KeptRecord record = RowTimes.ReadRecord(row.Records[0]);
+            HashSet<string> addressFields = attemptFields.OfForm(record.Kinds, "address");
             StringBuilder key = new StringBuilder();
             foreach (string field in keyFields) {
                 string value = ReadField(record, field);
-                IPAddress address = FieldTest.ReadAddress(value); // the same one however it is written
+                IPAddress address = addressFields.Contains(field) ? FieldTest.ReadAddress(value) : null; // the same one however it is written
                 Add(key, address == null ? value : address.ToString());
             }
             Add(key, row.Actions);

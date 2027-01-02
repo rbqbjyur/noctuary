@@ -410,7 +410,8 @@ $TableShapes = @{
     FoldedKinds = @{
         Form   = 'rows'
         Fields = @{
-            Action = 'string'; RecordKind = 'string'; SidField = 'string'; NameField = 'string'; KeyFields = 'string-list'; PauseSeconds = 'integer'
+            Action = 'string'; RecordKind = 'string'; TextPart = 'string'; SidField = 'string'; NameField = 'string'; KeyFields = 'string-list'
+            PauseSeconds = 'integer'
             EndedVia = 'string'; One = 'string'; Several = 'string'; Text = 'string'; SeveralText = 'string'
         }
     }
@@ -713,10 +714,14 @@ $TableShapes = @{
 # parameter that names who asked is taken (P1, P8 or P10, by the event), where
 # it is one that the kinds of record ask for and every value before it has its
 # own form: EvtxECmd leaves an empty value out, so a count alone would not tell
-# its place. Of the lines of a PowerShell 4103 the severity and the shell's ID
-# say nothing of the pipeline and have no name; where its lines are not these,
-# those alone are taken that a rule compares. Of a PowerShell 4100's, those that
-# a rule compares, a sign tests or a phrase names.
+# its place. Of a WUDFVerifierFailure, whose reports are folded ($FoldedKinds),
+# all the parameters (P1 to P10) are taken as one text: what stands between the
+# cabinet's ID and the first path, of an attached file or the report's folder,
+# and only where nothing but such paths, a number, the report's ID and what can
+# follow it comes after. Of the lines of a PowerShell 4103 the severity and the
+# shell's ID say nothing of the pipeline and have no name; where its lines are not
+# these, those alone are taken that a rule compares. Of a PowerShell 4100's, those
+# that a rule compares, a sign tests or a phrase names.
 $DataParts = @(
     @{ RecordKind = 'Windows PowerShell 400'; Field = 'Data'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
@@ -760,6 +765,7 @@ $DataParts = @(
        Patterns = @(
            '\A(?<Rest>)(?:\d+, ){1,2}(?:(?<EventName>StoreAgent(?:ScanForUpdatesFailure0|DownloadFailure1|InstallFailure1)), Not available, \d+, (?<P1>Update;(?:[^,]|,(?! ))*), [0-9A-Fa-f]{8}|(?<EventName>WindowsUpdateFailure3), Not available, \d+, \d+(?:\.\d+){3}, [0-9A-Fa-f]{8}, [0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}, \w+, \d+, \d+, [0-9A-Fa-f]+, (?<P8>AutomaticUpdates|UpdateOrchestrator|Update;(?:[^,]|,(?! ))*), \{[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}|(?<EventName>CbsPackageServicingFailure2), Not available, \d+, \d+(?:\.\d+){3}, [^,]+, \d+(?:\.\d+){3}, [^,]+, [^,]+, [0-9A-Fa-f]{8}, [^,]+, [^,]+, [^,]+, (?<P10>WindowsUpdateAgent|FodHelper\(LanguageFeaturesOnDemand\))(?=, \s*(?:\\\\\?\\)?[A-Za-z]:\\)), (?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
            '\A(?<Rest>)(?:.*?, )?(?<EventName>(?i:APPCRASH|BEX|BEX64|CLR20r3|AppHangB1|RADAR_PRE_LEAK_64|RADAR_PRE_LEAK_WOW64|crashpad_log|SkyDriveClientError|FaultTolerantHeap|MSHTMLLAYOUTHARDASSERT)), Not available, \d+, (?<P1>.+?), (?=\d+(?:\.\d+){3}(?:,? |\z))(?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
+           '\A(?<Rest>)(?:\d+, ){1,2}(?<EventName>WUDFVerifierFailure), Not available, \d+, (?<Parameters>(?:(?!\\\\\?\\).)+?), (?:(?:\r\n\\\\\?\\[A-Za-z]:\\(?:[^,\r\n]|,(?! ))+)+, (?:\\\\\?\\[A-Za-z]:\\(?:[^,\r\n]|,(?! ))+, )?|\\\\\?\\[A-Za-z]:\\(?:[^,\r\n]|,(?! ))+, )\d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?\z'
            '\A(?<Rest>)(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z'
        ) }
     @{ RecordKind = 'PowerShell 4103'; Field = 'ContextInfo'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'

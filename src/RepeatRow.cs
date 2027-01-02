@@ -16,25 +16,27 @@ namespace Noctuary.Helpers {
         // Shared and Differ, AttemptFields.Share's; Rows, their own rows, which it
         // leaves as they are; Kind, the row of $FoldedKinds; LongestTicks, of sessions
         // the most that one can have lasted, null where none's length is known, and
-        // NotKnown, how many have none, both of a kind with EndedVia alone.
+        // NotKnown, how many have none, both of a kind with EndedVia alone. When the
+        // further records of each were written is not told of them all.
         internal static Row Make(List<Row> run, IDictionary kind, string endedVia, AttemptFields attemptFields, string[] windowCaveats, CancellationToken stop) {
             Row row = (Row)run[0].Clone();
-            object[] records = new object[run.Count];
-            object[] traces = new object[run.Count];
+            List<object> records = new List<object>();
+            List<object> traces = new List<object>();
             List<object> takenIn = new List<object>();
             long? longest = null;
             int notKnown = 0;
-            for (int i = 0; i < run.Count; i++) {
-                records[i] = run[i].Records[0];
-                traces[i] = run[i].Traces[0];
-                takenIn.AddRange(run[i].CrossReferences);
-                long? length = LengthOf(run[i], endedVia);
+            foreach (Row one in run) {
+                records.AddRange(one.Records);
+                traces.AddRange(one.Traces);
+                takenIn.AddRange(one.CrossReferences);
+                long? length = LengthOf(one, endedVia);
                 if (length == null) { notKnown++; } else if (longest == null || length.Value > longest.Value) { longest = length; }
             }
             OrderedDictionary differ;
-            KeptRecord shared = attemptFields.Share(records, out differ, stop);
-            row.Records = records;
-            row.Traces = traces;
+            KeptRecord shared = attemptFields.Share(records.ToArray(), out differ, stop);
+            row.Records = records.ToArray();
+            row.Traces = traces.ToArray();
+            row.OtherTimes = Empty.Objects;
             row.CrossReferences = takenIn.ToArray();
             row.Caveats = WithoutWindow(row.Caveats, windowCaveats);
             Row lastRow = run[run.Count - 1];

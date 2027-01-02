@@ -456,8 +456,8 @@ record has to show the account as a computer's, or a service ticket to have been
 issued for it, which a managed service account can give too.
 
 So are failed security intelligence updates of one error and one source (a pause of six
-hours begins a new one), and failures to open a share on another host, by share, reason
-and status.
+hours begins a new one), failures to open a share on another host, by share, reason
+and status, and the error reports `WUDFVerifierFailure` of the same parameters.
 
 ## Indicators, criticality and noise
 
