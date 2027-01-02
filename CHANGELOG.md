@@ -383,6 +383,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     report less, tamper protection turned off in Windows Security among them (`0x4`; a
     change to `0x0` stays at low, with no sign). The values that Defender writes for its
     own bookkeeping, where its platform lies among them, go to noise;
+  - a Defender update ring (5007, `MpEngineRing` or `MpCampRing`) that was taken away and
+    written again with the same data at most 10 seconds later goes to noise, both records,
+    by two new noise rules. One taken away or written alone stays, and so does one written
+    with other data. Somebody who did the same in that time looks the same, which the row
+    says;
   - a bug check's own record (System 1001) is on the row of the restart after the stop,
     which names the memory dump;
   - a record of Defender's history cleared (1013) reads `Microsoft Defender removed its

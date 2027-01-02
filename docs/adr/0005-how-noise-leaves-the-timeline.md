@@ -281,6 +281,15 @@ reach.
   only where the request is on the row and the service started in the same
   process, from 10 s before it to 1 s after: what a program that listens on
   port 5985 in WinRM's place gets from it (added 2026-12-31).
+- Defender takes its two update-ring values (`MpEngineRing`, `MpCampRing`)
+  away and writes them again unchanged as it starts or updates, each half a
+  5007 of its own. Neither record says alone that the value is as it was, so
+  each is dropped by the other: the same text on the opposite side, written at
+  most 10 s after it was taken away. They stay two rows, and the noise file
+  has both. A half with no other, or whose other has other data, stays. The
+  caveat says what this cannot tell: who did it, as the record names nobody;
+  and that Defender most likely started or was updated then is hidden too
+  (added 2027-01-02).
 - Where the values of a report have no names, who asked is taken from its
   place in the text only when every value before it has its own form and
   what follows it is what a report has there; else the row stays (added
