@@ -97,6 +97,12 @@ function Get-HostFactSet {
         if ($null -eq $set.ServicesAsSet) { continue }
         if ($null -eq $services) { $services = $set.ServicesAsSet } else { $services = @($services | Where-Object { $set.ServicesAsSet -ccontains $_ }) }
     }
+    $startedAutomatically = $null
+    foreach ($set in $sets) {
+        if ($null -eq $set.AutomaticServicesAsSet) { continue }
+        if ($null -eq $startedAutomatically) { $startedAutomatically = $set.AutomaticServicesAsSet }
+        else { $startedAutomatically = @($startedAutomatically | Where-Object { $set.AutomaticServicesAsSet -ccontains $_ }) }
+    }
     $servicesReason = ''
     if ($null -eq $services) { $servicesReason = $sets[0].ServicesReason }
     $systemRoot = $sets[0].SystemRoot
@@ -130,7 +136,8 @@ function Get-HostFactSet {
         ProgramFiles = (Get-ProgramFolder -Records $Records -ValueName 'ProgramFilesDir')          # its Program Files folder and the
         ProgramFilesX86 = (Get-ProgramFolder -Records $Records -ValueName 'ProgramFilesDir (x86)') # 32-bit one, or $null as above
         ServicesAsSet = $services                        # each service of $ServiceFiles that runs the file Windows sets for it, or $null
-        ServicesReason = $servicesReason                 # why ServicesAsSet is $null, else ''
+        AutomaticServicesAsSet = $startedAutomatically      # each of $AutomaticServices that starts automatically with a clean install's files, or $null
+        ServicesReason = $servicesReason                 # why those two are $null, else ''
         Domain     = $facts['Host domain'].Data          # @{ Joined; DnsName; ShortName; Sid }, or $null
         Addresses  = [string[]]@($facts['Host addresses'].Data | Where-Object { $null -ne $_ }) # IPv4, each held at some time
         Facts      = $facts                              # each fact whole, by its label in $HostFactLabels
@@ -248,7 +255,7 @@ function Join-HostFact {
 function Get-HostFactOfHive {
     # The facts one SYSTEM hive gives, with the SOFTWARE and SECURITY hives
     # that go with it: those in its folder, else the only one of the input.
-    # Returns @{ Facts; HivePaths; SystemRoot; ServicesAsSet; ServicesReason },
+    # Returns @{ Facts; HivePaths; SystemRoot; ServicesAsSet; AutomaticServicesAsSet; ServicesReason },
     # the last two as Get-HostFactSet gives them. With no SYSTEM hive, or none
     # of its control sets known to be the current one, what rests on one is
     # not determined. Pure.
@@ -265,6 +272,7 @@ function Get-HostFactOfHive {
     if ($null -eq $System) { $why = 'no SYSTEM hive was read' } elseif ($null -eq $System.ControlSet) { $why = 'which control set was current is not known' }
     foreach ($label in $HostFactLabels) { $facts[$label] = New-HostFact -Reason $why }
     $services = $null
+    $startedAutomatically = $null
     $facts['Host release'] = Get-HostReleaseFact -Software $companions['SOFTWARE']
     $facts['Host MDM'] = Get-EnrolmentFact -Software $companions['SOFTWARE']
     $release = Get-ReadableReleaseName -Release $facts['Host release'].Data
@@ -278,11 +286,12 @@ function Get-HostFactOfHive {
         $facts['Host addresses'] = Get-HostAddressFact -System $System
         $facts['Host MAC addresses'] = Get-MacAddressFact -System $System
         $services = @(Get-ServiceAsSet -System $System -Files $ServiceFiles -Release $release)
+        $startedAutomatically = @(Get-AutomaticServiceAsSet -System $System -Files $AutomaticServices -Release $release)
     }
     $used = @(@($System, $companions['SOFTWARE'], $companions['SECURITY']) | Where-Object { $null -ne $_ } | ForEach-Object { $_.InputPath })
     return @{
         Facts = $facts; HivePaths = $used; SystemRoot = (Get-HostSystemRoot -Software $companions['SOFTWARE'])
-        ServicesAsSet = $services; ServicesReason = [string]$why
+        ServicesAsSet = $services; AutomaticServicesAsSet = $startedAutomatically; ServicesReason = [string]$why
     }
 }
 
@@ -301,6 +310,26 @@ function Get-ServiceAsSet {
         if ((Test-ServiceValue -Hive $System -Place ($key + '|ImagePath') -Expected $row['ImagePath']) -and
             (Test-ServiceValue -Hive $System -Place ($key + '\Parameters|ServiceDll') -Expected $row['ParametersDll']) -and
             (Test-ServiceValue -Hive $System -Place ($key + '|ServiceDll') -Expected $row['KeyDll'])) { $row['Service'] }
+    }
+}
+
+function Get-AutomaticServiceAsSet {
+    # The services of -Files ($AutomaticServices) that a SYSTEM hive starts
+    # automatically (Start 2) with the files clean installs of -Release have:
+    # ImagePath and ServiceDll, each whole, letter case aside. A ServiceDll
+    # stands below Parameters, on the key itself, or on both, the same there.
+    # None on a release no row names. As Get-ServiceAsSet, what the hive says
+    # as it was collected. Pure.
+    param([hashtable]$System, [object[]]$Files, [string]$Release)
+    foreach ($row in $Files) {
+        if ($row['Releases'] -cnotcontains $Release) { continue }
+        $key = '{0}\Services\{1}' -f $System.ControlSet, $row['Service']
+        if (-not (Test-ServiceValue -Hive $System -Place ($key + '|Start') -Expected '2')) { continue }
+        if (-not (Test-ServiceValue -Hive $System -Place ($key + '|ImagePath') -Expected $row['ImagePath'])) { continue }
+        $dllPlaces = @(($key + '\Parameters|ServiceDll'), ($key + '|ServiceDll') | Where-Object { $System.Values.Contains($_) })
+        if (($dllPlaces.Count -gt 0) -ne ($row['ServiceDll'] -cne '')) { continue }
+        $others = @($dllPlaces | Where-Object { -not (Test-ServiceValue -Hive $System -Place $_ -Expected $row['ServiceDll']) })
+        if ($others.Count -eq 0) { $row['Service'] }
     }
 }
 

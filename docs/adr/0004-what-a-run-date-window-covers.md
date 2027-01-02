@@ -92,7 +92,8 @@ action what would show when it began or that it was under way (added
   that logged errors, from its start, or from its first error where the start
   is not in the input, to the last of them (added 2026-12-31), a use of a program
   that SRUM counts (ADR 0012), and
-  refused logons told as one row, from the first to the last (ADR 0011).
+  refused logons, or several actions alike in everything but the time (added
+  2027-01-02), told as one row, from the first to the last (ADR 0011).
   A caveat says which bound such a row reaches past; for a network logon,
   or a connection it opened, whose logoff was written after the window,
   that it may have ended after it, since it had ended by then, not at it
@@ -106,8 +107,8 @@ action what would show when it began or that it was under way (added
   of its end that the analyser reads, such an action is a moment at its
   row's time: one that began before the date window is then not shown, and
   the overview says so. Every other action is a moment. A row of refused
-  logons says how many of them are in the date window, where not all are; it
-  is shown too where the window lies between two of them and holds none
+  logons or of actions alike says how many of them are in the date window,
+  where not all are; it is shown too where the window lies between two of them and holds none
   (added 2026-12-27). Of an action with two rows (ADR 0012) each row is
   compared by its own time: one outside the date window is left out, the other
   still gives its time. Where the date window lies between the two and holds

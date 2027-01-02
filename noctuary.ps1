@@ -989,6 +989,7 @@ try {
     Invoke-RunStep 'finding the rows from before the clock was set back' { Invoke-SetBackCaveat -Run $Run }
 
     # Once each row has its matches, its noise rule and every caveat
+    Invoke-RunStep 'folding the repeated actions' { Invoke-RepeatFold -Run $Run }
     Invoke-RunStep 'folding the files recorded in Amcache' { Invoke-RecordedFileFold -Run $Run }
 
     # Last of the steps on the rows, so that each of them met an action once

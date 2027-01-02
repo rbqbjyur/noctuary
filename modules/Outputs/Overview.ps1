@@ -55,6 +55,7 @@ $CaveatMeanings = @(
     @{ Holds = 'time: to the minute, its seconds are not recorded'; Means = 'the act came within the minute that begins at the row''s time' }
     @{ Holds = 'time: most likely that of enabling the content'; Means = 'the content may have been enabled later than the row''s time' }
     @{ Holds = 'time: of unknown zone'; Means = 'the time is as its source wrote it, not known to be UTC, so its place among the others is not sure' }
+    @{ Holds = 'time: the Timestamp given is of unknown zone'; Means = 'the time up to which Defender removed its history is as its record wrote it, perhaps hours from UTC' }
     @{ Holds = 'time: the last write of the Run box''s key'; Means = 'each command on the row was opened at or before its time, not known when' }
     @{ Holds = 'time: kept on the date window''s margin'; Means = 'the action may lie outside the date window' }
     @{ Holds = 'time: began before the date window'; Means = 'the action''s start lies before the window: the action was under way when the window opens or, for a network logon or a Remote Desktop connection, may have been' }
@@ -115,9 +116,10 @@ function Get-RowGroupFact {
     # ..., last ...' as the timeline writes a time, and on how many none was
     # determined; First, Last: each alone, '' with none.
     # FirstTicks: the first one's place in the timeline's order. Noise: how
-    # many are in the noise file. A row of several attempts runs to its last.
+    # many are in the noise file. A row of several actions runs to its last.
     # Pure.
     param($Rows)
+    $runRow = $CompiledHelperTypes['AttemptRunRow']
     $level = $Rows[0]['Criticality']
     $first = $null; $last = $null; $noTime = 0; $noise = 0; $notStated = 0
     $firstTicks = [long]::MaxValue; $lastTicks = [long]-1
@@ -130,7 +132,8 @@ function Get-RowGroupFact {
         $ticks = $row['Time'].Ticks * 2 + [int]$row['TimeKnownUtc']
         if ($ticks -lt $firstTicks) { $firstTicks = $ticks; $first = $row }
         $end = @{ Time = $row['Time']; KnownUtc = $row['TimeKnownUtc'] }
-        if ($null -ne $row['Attempts']) { $end = $row['Attempts']['Last']; $ticks = $end['Time'].Ticks * 2 + [int]$end['KnownUtc'] }
+        $several = $runRow::RunOf($row)
+        if ($null -ne $several) { $end = $several['Last']; $ticks = $end['Time'].Ticks * 2 + [int]$end['KnownUtc'] }
         if ($ticks -gt $lastTicks) { $lastTicks = $ticks; $last = $end }
     }
     $times = 'time not determined'
@@ -156,13 +159,26 @@ function New-LevelKey {
     return $keys
 }
 
-function Format-AttemptCount {
-    # What a line of the overview says where it counts attempts and they are on
+function Get-ActWord {
+    # What the rows that stand for several count: 'attempts', the word of their
+    # kind ($FoldedKinds), or 'acts' where they are of more than one. Pure.
+    param($Rows)
+    $words = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $Rows) {
+        if ($null -ne $row['Attempts']) { $null = $words.Add('attempts') }
+        elseif ($null -ne $row['Repeats']) { $null = $words.Add($row['Repeats']['Kind']['Several']) }
+    }
+    if ($words.Count -ne 1) { return 'acts' }
+    return @($words)[0]
+}
+
+function Format-ActCount {
+    # What a line of the overview says where it counts actions and they are on
     # fewer rows: 'attempts counted, on 9 rows; '; '' where they are as many.
-    # Pure.
-    param([int]$Counted, [int]$Rows)
-    if ($Counted -eq $Rows) { return '' }
-    return 'attempts counted, on ' + (Format-RowCount $Rows) + '; '
+    # -Rows: the rows, by which the word is chosen. Pure.
+    param([int]$Counted, $Rows)
+    if ($Counted -eq $Rows.Count) { return '' }
+    return (Get-ActWord -Rows $Rows) + ' counted, on ' + (Format-RowCount $Rows.Count) + '; '
 }
 
 function Get-IndicatorOrigin {
@@ -189,9 +205,10 @@ function Get-IndicatorOrigin {
 function Get-MatchLine {
     # Indicator matches: a line a title on the timeline's rows, by level, then
     # fewest rows first, so that many rows of one never hide a rare other. It
-    # names a matched rule's author (ADR 0008), as Get-AutostartLine does. It counts the
-    # attempts that meet it, where a row stands for several, says on how many
-    # rows where those are fewer, and gives those attempts' times. Last, all
+    # names a matched rule's author (ADR 0008), as Get-AutostartLine does. It
+    # counts the attempts that meet it, where a row stands for several, and every
+    # one of several actions alike, which all meet it; says on how many rows where
+    # those are fewer, and gives those attempts' times. Last, all
     # that a sign is of where the Descriptor has only its title for it
     # ($DescriptorSignLength).
     # -Indicators by Indicator, -DetectionRules by Rule, -RuleSets by Set.
@@ -200,7 +217,7 @@ function Get-MatchLine {
     $withCaseIndicator = $false
     foreach ($row in $Rows) {
         if ($row['Matches'].Count -eq 0 -or $row['DroppedBy'] -cne '') { continue }
-        # The row's titles, each to the attempts that meet it, $null on a row of one.
+        # The row's titles, each to the attempts that meet it, $null on a row that is not of several.
         $counted = [System.Collections.Generic.Dictionary[string, object]]::new()
         foreach ($match in $row['Matches']) {
             # Neither an indicator nor a condition: a case indicator, which has its own section.
@@ -230,15 +247,17 @@ function Get-MatchLine {
                 $counted[$name].UnionWith($met['Places'])
             } elseif (-not $isCounted) { $title['MetBy'].Add($row) }
         }
+        $actsOfRow = 1
+        if ($null -ne $row['Repeats']) { $actsOfRow = $row['Repeats']['Count'] }
         foreach ($pair in $counted.GetEnumerator()) {
-            if ($null -eq $pair.Value) { $titles[$pair.Key]['Count']++ } else { $titles[$pair.Key]['Count'] += $pair.Value.Count }
+            if ($null -eq $pair.Value) { $titles[$pair.Key]['Count'] += $actsOfRow } else { $titles[$pair.Key]['Count'] += $pair.Value.Count }
         }
     }
     $sorted = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
     foreach ($pair in $titles.GetEnumerator()) {
         $title = $pair.Value
         $fact = Get-RowGroupFact -Rows $title['MetBy']
-        $value = $title['Level'] + '; ' + (Format-AttemptCount -Counted $title['Count'] -Rows $title['Rows'].Count) + $fact['Times']
+        $value = $title['Level'] + '; ' + (Format-ActCount -Counted $title['Count'] -Rows $title['Rows']) + $fact['Times']
         foreach ($sign in $title['Signs']) { $value += '; sign of: ' + $sign }
         $origin = Get-IndicatorOrigin -Keys $title['Keys'] -Indicators $Indicators -DetectionRules $DetectionRules -RuleSets $RuleSets
         $sorted[$title['Level'] + $title['Rows'].Count.ToString('D10') + $pair.Key] = New-OverviewLine -Section 'Indicator matches' -Item $pair.Key `
@@ -299,15 +318,17 @@ function Get-CaseIndicatorLine {
     # with the number of the rest: the file can hold any number. A line counts the
     # attempts a value is on, as Get-MatchLine does, and the lines of the three
     # outputs, and says how many those are. -CaseIndicatorRows,
-    # -CaseIndicatorAttempts, -CaseIndicatorLines, -CaseIndicatorFileLines, -CaseIndicatorEntryLines: $Run's.
+    # -CaseIndicatorAttempts, -CaseIndicatorLines, -CaseIndicatorFileLines,
+    # -CaseIndicatorEntryLines: $Run's; -Rows: $Run.Rows, for what a row of several counts.
     # Read by their enumerator: a value can be a word such as Count or Keys.
-    param($CaseIndicatorRows, $CaseIndicatorAttempts, $CaseIndicatorLines = $null, $CaseIndicatorFileLines = $null, $CaseIndicatorEntryLines = $null)
+    param($CaseIndicatorRows, $CaseIndicatorAttempts, $CaseIndicatorLines = $null, $CaseIndicatorFileLines = $null, $CaseIndicatorEntryLines = $null, $Rows = @())
     $lines = [System.Collections.Generic.List[object]]::new()
     if ($null -eq $CaseIndicatorRows) {
         $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'none' -Value 'no case indicator file was given (-IndicatorPath)'))
         return ,$lines
     }
     $notMatched = 0
+    $ofSeveral = $null # the rows that stand for several, once asked for
     foreach ($pair in $CaseIndicatorRows.GetEnumerator()) {
         $inPrograms = 0
         if ($null -ne $CaseIndicatorLines) { $inPrograms = $CaseIndicatorLines[[string]$pair.Key] }
@@ -317,7 +338,12 @@ function Get-CaseIndicatorLine {
         if ($null -ne $CaseIndicatorEntryLines) { $inEntries = $CaseIndicatorEntryLines[[string]$pair.Key] }
         if ($pair.Value + $inPrograms + $inFiles + $inEntries -eq 0) { $notMatched++; continue }
         $counted = $CaseIndicatorAttempts[[string]$pair.Key]
-        $value = ('matched; ' + (Format-AttemptCount -Counted $counted -Rows $pair.Value)).TrimEnd([char[]]'; ')
+        $value = 'matched'
+        if ($counted -ne $pair.Value) {
+            if ($null -eq $ofSeveral) { $ofSeveral = @(foreach ($row in $Rows) { if ($null -ne $row['Attempts'] -or $null -ne $row['Repeats']) { $row } }) }
+            $withValue = foreach ($row in $ofSeveral) { foreach ($match in $row['Matches']) { if ($match['Indicator'] -ceq '' -and $match['Name'] -ceq ('case indicator: ' + $pair.Key)) { $row } } }
+            $value += '; ' + (Get-ActWord -Rows $withValue) + ' counted, on ' + (Format-RowCount $pair.Value)
+        }
         if ($inPrograms -gt 0) { $value += '; of them in the programs output: ' + (Format-Count $inPrograms) }
         if ($inFiles -gt 0) { $value += '; of them in the files output: ' + (Format-Count $inFiles) }
         if ($inEntries -gt 0) { $value += '; of them in the autostart entries output: ' + (Format-Count $inEntries) }
@@ -422,19 +448,21 @@ function Get-OtherHostLine {
     # and those the examined host held after all others. Of more than -Shown
     # lines only informational ones with no public address and no row whose
     # level is not stated are cut, into one line; [int]::MaxValue for every
-    # one, as the JSON Lines form has. A line counts attempts, where a row
+    # one, as the JSON Lines form has. A line counts actions, where a row
     # stands for several, and says on how many rows where those are fewer.
     # -KindsByName: $ActionKinds by Name; -BroaderActions by Narrower;
     # -RolesByKind: $FieldRoles by RecordKind.
     param($Rows, $KindsByName, $BroaderActions, $RolesByKind, $HostFacts, [int]$Shown)
     $groups = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
-    $unnamed = 0; $unnamedRows = 0
+    $runRow = $CompiledHelperTypes['AttemptRunRow']
+    $unnamed = 0; $unnamedRows = [System.Collections.Generic.List[object]]::new()
     foreach ($row in $Rows) {
         $other = $row['OtherSide']
         if ($other.Length -eq 0) { continue }
         if ([string]::Equals($other, '?', [StringComparison]::Ordinal)) {
-            $unnamedRows++
-            if ($null -eq $row['Attempts']) { $unnamed++ } else { $unnamed += $row['Attempts']['Count'] }
+            $unnamedRows.Add($row)
+            $several = $runRow::RunOf($row)
+            if ($null -eq $several) { $unnamed++ } else { $unnamed += $several['Count'] }
             continue
         }
         $key = $row['Actions'][0] + [char]0 + $row['ExaminedSide'] + [char]0 + $other
@@ -463,7 +491,10 @@ function Get-OtherHostLine {
         $keys.Insert(1, 'Other host', $other)
         $keys.Insert(2, 'Action', $value)
         $counted = 0
-        foreach ($row in $rowsOfLine) { if ($null -eq $row['Attempts']) { $counted++ } else { $counted += $row['Attempts']['Count'] } }
+        foreach ($row in $rowsOfLine) {
+            $several = $runRow::RunOf($row)
+            if ($null -eq $several) { $counted++ } else { $counted += $several['Count'] }
+        }
         $actedOnWords = $null
         foreach ($name in (Get-ActionAndBroader -Action $action -BroaderActions $BroaderActions)) {
             if ($ActedOnAccountWords.ContainsKey($name)) { $actedOnWords = $ActedOnAccountWords[$name] }
@@ -477,7 +508,7 @@ function Get-OtherHostLine {
             $named = Get-NamedAccount -Rows $rowsOfLine
             if ($named.Length -gt 0) { $value += ': ' + (Format-FirstName -Names $named); $keys['Accounts'] = $named }
         }
-        $value += '; ' + (Format-AttemptCount -Counted $counted -Rows $rowsOfLine.Count) + 'highest level ' + $fact['Level']
+        $value += '; ' + (Format-ActCount -Counted $counted -Rows $rowsOfLine) + 'highest level ' + $fact['Level']
         # A level not stated is not a low one.
         $isPartStated = $fact['NotStated'] -gt 0 -and $fact['Level'] -cne '6 not stated'
         if ($isPartStated) { $value += ', not stated on ' + (Format-Count $fact['NotStated']) }
@@ -511,7 +542,7 @@ function Get-OtherHostLine {
         foreach ($key in $side['Keys']) { $null = $address['Keys'].Add($key); $addresses[$key] = $address }
         $address['Lines'].Add(@{
                 Line = New-OverviewLine -Section 'Other hosts' -Item ($direction + ' ' + $other) -Value $value -Count $counted -RestsOn 'rows' -Keys $keys
-                Rows = $rowsOfLine.Count
+                Rows = $rowsOfLine
                 Order = ([int]::MaxValue - $counted).ToString('D10') + $fact['FirstTicks'].ToString('D19') + $pair.Key
                 CanBeCut = $side['IsLocal'] -and $fact['Level'] -ceq '5 informational' -and -not $isPartStated
             })
@@ -527,19 +558,19 @@ function Get-OtherHostLine {
         foreach ($made in $address['Lines']) { $sorted[$order + $made['Order']] = $made }
     }
     $lines = [System.Collections.Generic.List[object]]::new()
-    $cut = 0; $cutRows = 0; $cutCount = 0
+    $cut = 0; $cutRows = [System.Collections.Generic.List[object]]::new(); $cutCount = 0
     foreach ($pair in $sorted.GetEnumerator()) {
-        if ($lines.Count -ge $Shown -and $pair.Value['CanBeCut']) { $cut++; $cutRows += $pair.Value['Rows']; $cutCount += $pair.Value['Line']['Count']; continue }
+        if ($lines.Count -ge $Shown -and $pair.Value['CanBeCut']) { $cut++; $cutRows.AddRange($pair.Value['Rows']); $cutCount += $pair.Value['Line']['Count']; continue }
         $lines.Add($pair.Value['Line'])
     }
     if ($cut -gt 0) {
         $lines.Add((New-OverviewLine -Section 'Other hosts' -Item ((Format-Count $cut) + ' more') -Count $cutCount -RestsOn 'rows' `
                     -Value ('at level 5 informational, from or to an address that is not public, or that the examined host held; ' +
-                        (Format-AttemptCount -Counted $cutCount -Rows $cutRows) + 'the JSON Lines form (-JsonLines) has each')))
+                        (Format-ActCount -Counted $cutCount -Rows $cutRows) + 'the JSON Lines form (-JsonLines) has each')))
     }
     if ($unnamed -gt 0) {
         $lines.Add((New-OverviewLine -Section 'Other hosts' -Item '?' -Count $unnamed -RestsOn 'rows' `
-                    -Value ((Format-AttemptCount -Counted $unnamed -Rows $unnamedRows) + 'the other side is not named by the record')))
+                    -Value ((Format-ActCount -Counted $unnamed -Rows $unnamedRows) + 'the other side is not named by the record')))
     }
     if ($lines.Count -eq 0) {
         $lines.Add((New-OverviewLine -Section 'Other hosts' -Item 'none' -Value 'no row made shows an action that crosses hosts' -Count 0 -RestsOn 'rows'))
@@ -1652,7 +1683,7 @@ function Invoke-OverviewOutput {
             -RuleSets (Group-TableRow -Rows $RuleSets -Field 'Set')
         'Actions rated high'    = Get-RatedActionLine -Rows $Run.Rows -KindsByName $kindsByName
         'Case indicators'       = Get-CaseIndicatorLine -CaseIndicatorRows $Run.CaseIndicatorRows -CaseIndicatorAttempts $Run.CaseIndicatorAttempts `
-            -CaseIndicatorLines $Run.CaseIndicatorLines -CaseIndicatorFileLines $Run.CaseIndicatorFileLines -CaseIndicatorEntryLines $Run.CaseIndicatorEntryLines
+            -CaseIndicatorLines $Run.CaseIndicatorLines -CaseIndicatorFileLines $Run.CaseIndicatorFileLines -CaseIndicatorEntryLines $Run.CaseIndicatorEntryLines -Rows $Run.Rows
         'Other hosts'           = Get-OtherHostLine @hostTables -Shown $OtherHostLinesShown
         'Host'                  = Get-HostLine -HostFacts $Run.HostFacts -HostClock $Run.HostClock -RoleTests (Group-TableRow -Rows $HostRoleTests -Field 'Statement')
         'Accounts'              = Get-AccountsLine @accountsTables -LogonDayLines @(Get-LogonDayLine -LogonDays $Run.LogonDays -KnownUtc $knownUtc -Shown $LogonAccountsShown)

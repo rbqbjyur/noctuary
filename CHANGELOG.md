@@ -153,6 +153,31 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     in use, first recorded <time> (over 3 h)`. The one row of before said `in use from`
     its first record, which is not when the use began. How many times SRUM recorded it
     is in Details, `Times recorded`.
+- Network logons of another host's computer account that follow one another, alike in
+  everything but the time, are one action: `First of 232 network logons by PC2$
+  from 10.0.0.30, until <time>` and `Last of 232 ..., since
+  <time>`, in place of a row for each. The account, address, authentication package,
+  level, matches and caveats are the same for all of them. A pause of an hour, a start
+  or stop of Windows, and the clock set back to before the last one begin a new one. A
+  logon that differs, or whose session lasted over an hour, keeps its own row. A name
+  that ends in `$` is not enough: a record has to show the account as a computer's, or a
+  service ticket to have been issued for it, which a managed service account can give
+  too. Details give the number, the first and the last, and the longest session. JSON
+  Lines has them in a new key, `Repeats`, and every record in `Records`. With a date
+  window the action is whole, and says how many of its logons are in the window. The
+  overview counts each logon.
+- So are three more kinds that follow one another, which are put down to nobody and have
+  no session: failed security intelligence updates of one error and one source
+  (Defender 2001; a pause of six hours begins a new one), failures to open a share
+  on another host by share, reason and status (SMBClient 31010; an hour), and the error
+  reports `WUDFVerifierFailure` of the same parameters (Windows Error Reporting 1001; an
+  hour). `First of 18 failed security intelligence updates: The operation timed out,
+  until <time>`. An update or a share that failed for another reason, a report of
+  another failure code, and one with a match or a caveat of its own, is not in the run,
+  and does not end it. Nor is one, of the logons too, whose record has no value where it
+  has to be the same, such as a report whose text does not show where its parameters
+  end. Details give the parameters that a run's reports share. A report can have several
+  records, and counts once, at its first; all of them are in `Records`.
 - These lengths count the time the host slept. None is given where the clock was set
   forward by a minute or more in between for another reason, or was changed over a stop
   of Windows, since the time that passed cannot be told then.
@@ -317,6 +342,19 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The write to a Microsoft account that Windows makes at its sign-in with cached
   credentials (Security 4738, no change shown) stands on the row of that logon, except
   where the host is a domain controller or its role is not known.
+- What Windows writes beside a new account (Security 4720) stands on the row of its
+  creation, in place of up to nine rows: the account enabled (4722), its password set
+  (4724), its changes (4738), and its place in the group Users given or taken away (4732,
+  4733), each at most 1 s after the 4720 and by the same account. Details give what each
+  adds: when the account was enabled and its password set, the group, and the changes of
+  its flags. A new password that the same account sets within that second is on that row
+  too; of several, Details give the time of the last. A place in any other group, as
+  Administrators, keeps its row, and so do a later password, a change that shows a
+  delegation, a SID history or another flag, a record by another account, and what stands
+  beside an account that Windows' setup creates.
+- The change of an account (Security 4738) that Windows writes as a password is set for
+  it stands on the row of that password (4724): the nearest at most 1 s from it, by the
+  same account in the same logon session, with no change of the account's flags.
 - A Remote Desktop connection tried from the examined host has the records its client
   wrote for it on its row (1025, 1027 to 1029, 1102, 1103, 1401, 1402), matched by
   process ID: a row with a 1025 is one whose destination gave it a session. The row of
@@ -377,11 +415,19 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     report less, tamper protection turned off in Windows Security among them (`0x4`; a
     change to `0x0` stays at low, with no sign). The values that Defender writes for its
     own bookkeeping, where its platform lies among them, go to noise;
+  - a Defender update ring (5007, `MpEngineRing` or `MpCampRing`) that was taken away and
+    written again with the same data at most 10 seconds later goes to noise, both records,
+    by two new noise rules. One taken away or written alone stays, and so does one written
+    with other data. Somebody who did the same in that time looks the same, which the row
+    says;
   - a bug check's own record (System 1001) is on the row of the restart after the stop,
     which names the memory dump;
   - a record of Defender's history cleared (1013) reads `Microsoft Defender removed its
     history older than <time>`: the time is the purge's cut-off, which Defender sets as a
-    matter of course;
+    matter of course. Older platforms of Defender write it in the host's local time with no
+    zone: it is given in UTC, by the host's offset when the record was written, with the
+    record's own text in Details. Where that does not fit the record, or the host's zone is
+    not known, it stays as written, and a caveat says that its zone is not known;
   - a driver's service counts as added with a device (UserPnp 20003) only where the
     installation did not update one that was there;
   - the start of the process of a scheduled task (Task Scheduler 129) is read, and stands
@@ -426,6 +472,22 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     rules too, go by the host's own;
   - a start of `svchost.exe` that goes to noise says that the account of a BAM value on
     its row goes with it.
+- Some rows say more plainly what their records show; the rows themselves are the same:
+  - a request for a Kerberos ticket (Security 4768) reads `A Kerberos ticket-granting
+    ticket was requested for X from Y`, a check over NTLM (4776) `X's credentials were
+    checked over NTLM, from Y`. Both had read `X's credentials were checked by the host
+    authoritative for them`. Neither says whether it was refused, which Details do;
+  - `A network logon by X$ from Y`, no longer `by account X$, whose name ends in $`;
+  - a clock change in the manner of the Windows Time service says by how much, and no
+    longer the two times, which stood there with no `Z`. Details have both;
+  - a built-in group was created or written `as SYSTEM` or `as ANONYMOUS LOGON`,
+    whichever the record gives, no longer `as SYSTEM or ANONYMOUS LOGON`;
+  - `The built-in account Administrator was disabled as SYSTEM, as Windows' setup does`,
+    no longer `The account Administrator of Windows' setup`, and Guest likewise;
+  - `The default member INTERACTIVE was added to the group Users as SYSTEM`, no longer
+    `The default member S-1-5-4 was added to a group as SYSTEM (Users)`;
+  - the noise rule `host of services with a made name used, by SRUM` is now called
+    `service host under a name that SRUM gives it`.
 - A service's start, and a start that timed out, is put down to the account that
   installed the service, where a record of that installation is tied to the start: it
   was `not determined`. The two are tied by the service's names, and an installation
@@ -535,7 +597,21 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - An anonymous network logon with no address that is a record of `Windows.old` stays on
   the timeline: its noise rule holds on some releases of Windows alone, and that
   installation's release is not read.
-- RECmd reads the start type of each service (`Start`). Nothing uses it yet.
+- The first starts of 48 of Windows' own services (System 7036) at most 300 seconds
+  after a start of Windows (Kernel-General 12) go to the noise file, on Windows Server
+  2022 and 2012 R2, where the host's SYSTEM hive has the service starting automatically
+  with the files a clean install has. A later start stays, and so does every start of a service
+  that is set otherwise. With no SYSTEM hive all of them stay. A start that somebody
+  asked for in those five minutes, before Windows had made it, is hidden with them,
+  which the row says.
+- A stop of `wuauserv` 595 to 660 seconds after its start, and one of `BITS` after 115
+  to 125 seconds, go to the noise file on Windows Server 2022, where the log has a
+  later start of the service and the SYSTEM hive has Windows' own files for it. A stop
+  after any other time stays. That the services end themselves after such a time is
+  inferred from one used host, which the row says.
+- The row of a service's stop has the time of the start before it, `Started:`, where
+  the same log holds it with no start of Windows between.
+- RECmd reads the start type of each service (`Start`), for the rule on first starts.
 - A start of `mscorsvw.exe` of .NET Framework 4 or of a servicing stack's `TiWorker.exe`
   that Prefetch alone shows goes to the noise file, on the releases of Windows where the
   knowledge base holds it to be ordinary. On another release, on one that is not known,

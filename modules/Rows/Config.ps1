@@ -259,6 +259,10 @@ $ServiceNotTied = @{
 # put down by (Set-AutostartOrigin): no record says who set the entry.
 $AutostartVia = 'autostart entry'
 
+# How the start that a service's stop ended stands on the stop's row
+# (Add-ServiceStart): our own tie, which gives the row its time and nothing else.
+$ServiceStartOfStop = @{ Via = 'the service''s start'; Label = 'Started' }
+
 # What tells what started a program, or on whose account (Find-StartOrigin). The
 # names here are ours. Which of the ties the knowledge base holds, and which are
 # our own finding, not reviewed: ADR 0011.
@@ -319,6 +323,12 @@ $ProgramCredentialLogons = @(
     @{ LogonTypes = @('2'); LogonProcess = 'Advapi  '; Program = '' }                # a program that logs an account on itself
     @{ LogonTypes = @('2', '11'); LogonProcess = 'CredPro '; Program = 'consent.exe' } # an elevation prompt
 )
+
+# How long before its record the time lies up to which Defender removed its
+# history (Defender 1013), and to within how much (the knowledge base's,
+# inferred: so in every record read).
+$RemovedHistoryAge = [TimeSpan]::FromDays(15)
+$RemovedHistoryAgeWithin = [TimeSpan]::FromSeconds(2)
 
 # The caveat of a row that stands later than rows written after it, since the
 # clock was then set back (Invoke-SetBackCaveat): ' by ' or ' by at least ' and

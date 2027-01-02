@@ -693,6 +693,48 @@ searching, not reading, so it takes no time on row heights or colour
   type, which the Descriptor of any other refused logon says, and names the
   accounts refused and those let in, each with its time; JSON Lines has
   them under `Accounts tried`.
+- **Actions alike in everything but the time** (added 2027-01-02). Routine actions
+  that follow one another, alike in all that is shown of them but their times,
+  are one action told as one: how many there were, from when to when. A table
+  names the kinds, with the values of the record that have to be the same and
+  the pause that ends a run: a network logon of another
+  host's computer account (by account, address and authentication package; an
+  hour), a failed security intelligence update (by its error and its source, not
+  by the address asked, which holds the versions of the day; six hours), a
+  share on another host that could not be opened (by share, reason and status; an
+  hour), and an error report of the one event name `WUDFVerifierFailure` (by all
+  its parameters, read as one text, so that another failure code is another run;
+  an hour). One whose record has no value in one of these is never in a run: what
+  is not known is not the same. The last three are put down to nobody and have no
+  session. An error report can have several records, which have to be alike in
+  these too; it counts once, at its first, and Details does not say when the
+  others were written. The parameters are in the Details of a run alone, since
+  those of one report give its whole text. That a logon is by a computer's
+  account is told by a record of the
+  account, or by a sign that the knowledge base holds: its domain's group of
+  computers at a logon, or a service ticket issued for it. The last is no proof,
+  since a managed
+  service account can give it too; so the row says only that the name ends in
+  `$`. The name alone is never enough: with none of these a logon stands alone,
+  and so does one of the examined host's own account. The rows are compared last, once each has its level, indicator
+  matches, techniques, account, noise rule and caveats, so that a logon with a
+  match or a caveat that the others lack is a row of its own, or in a run of
+  those that share it. What stands apart ends no run: not another address, not a
+  logon that came after refused ones, and not one whose session lasted longer
+  than the pause, which is the one of them to look at. A start or stop of the
+  host ends every run. The clock set back ends one whose next action would have a
+  time before its last, and what it was set back by counts in a pause: one
+  server's clock was put right by a minute or two nearly every hour, which says
+  nothing of the logons. The level of a run is that of each
+  action in it, never raised by their number. It has two rows, at the first and
+  at the last (`First of 232 network logons by PC2$ from 10.0.0.30, until ...`),
+  and is whole whatever the date window, as refused logons are; only the time of a logon counts as in the window, not its
+  session's. Details gives the number, the first and the last time, of logons the
+  longest session and for how many of them that is not known, what all share, and
+  how many values each other field has. The alternatives were to drop such logons as
+  noise, which would hide where a computer's account was used, and to fold them
+  before the indicators are tested, as refused logons are, which would need each
+  later step to know of them.
 - **A logon after refused ones** (added 2026-12-22). A logon that got in
   after refused ones from its place says so on its own row,
   which on the timeline would else read as any other logon's: the
@@ -798,7 +840,12 @@ searching, not reading, so it takes no time on row heights or colour
   the time's own date, as the knowledge base states they are read, and
   `Time (host local)` from UTC the same way, never by the bias in force
   when the host was collected; its caveat names what the conversion
-  rested on, the value as written kept in Details;
+  rested on, the value as written kept in Details. One exception (added
+  2027-01-02): the time up to which Defender removed its history, where its
+  text has no zone, is converted by the offset in force when its record
+  was written, which is how the knowledge base states it is written; it is
+  a value of the row, not its time, and the label of the text as written,
+  in Details, says that it is the host's local time;
   a time in an hour a clock change repeats or skips says so (amended
   2026-12-16: the method was not named). Rows are sorted by row time,
   then Source, then Details, each compared as text by its UTF-16 code
@@ -974,8 +1021,11 @@ searching, not reading, so it takes no time on row heights or colour
     A row of several refused logons has `Attempts`, with `count`,
     `first` and `last`, and in a run with a date window `in date window`,
     how many of them are in it (added 2026-12-27), and its `Records` give
-    every attempt's place; a
-    logon that got in after refused ones has `Refused before` for those of its
+    every attempt's place; one of several actions alike in everything but the
+    time has `Repeats`, with the same members and, of logons, `longest session`,
+    in whole seconds, rounded up, left out where no length is known, and every
+    record's place likewise (added 2027-01-02: another key, since `Attempts` says
+    that something was tried); a logon that got in after refused ones has `Refused before` for those of its
     own account, with `count`, `first` and `last`, and `Refused before for
     other accounts`, with `accounts` too, how many; either is left out
     where there are none (amended 2026-12-30). A row of an action with two
@@ -1099,8 +1149,10 @@ searching, not reading, so it takes no time on row heights or colour
   never who gave them. A line of the other hosts, the indicator matches
   or the case indicators counts attempts where a row holds several
   refused logons, those that it is of, and says on how many rows where
-  the two differ. In the JSON Lines form `Count` is a number, null where
-  a line has none; a line of indicators not tested has the array of
+  the two differ; of several actions alike it counts each, in the word for
+  their kind (`logons counted, on 30 rows`), or `acts` where a line has more
+  than one kind (added 2027-01-02). In the JSON Lines form `Count` is a
+  number, null where a line has none; a line of indicators not tested has the array of
   their titles as its `Value`, and one for a field that rows left out is
   of one set; and each event log with a row has a line, its path as
   `Value`. A line there has keys of its own beside the columns, where
@@ -1260,7 +1312,7 @@ searching, not reading, so it takes no time on row heights or colour
   indicator match is never dropped.
 - **The contract**: the column names and their order, every format
   above, the JSON Lines keys, those inside Details, `Records`,
-  `Indicators not tested`, `Attempts`, `Refused before`, `Errors in the
+  `Indicators not tested`, `Attempts`, `Repeats`, `Refused before`, `Errors in the
   engine`, `Row` and `Other row` and the overview's own
   among them (added 2026-12-22), the file names and the
   noise files' rule column. A new column is a minor release and goes

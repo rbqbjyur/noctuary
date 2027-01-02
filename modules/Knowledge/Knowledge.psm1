@@ -29,7 +29,7 @@ foreach ($table in 'KnowledgePointInTime', 'KnowledgeGaps', 'VelociraptorCollect
         'BroaderActions', 'ActionsOfSeveralRecords', 'CrossReferences', 'TakenInRules', 'FieldRoles', 'SpecialValues', 'ValueMeanings', 'MessageReferences',
         'WindowEdges', 'DescriptorPieces', 'DetailFields', 'ProgramFields', 'SharedFieldNames', 'HexadecimalFields', 'KnownNormalCases',
         'TechniqueTies', 'Techniques', 'Tactics', 'TieStrengths', 'ActionLevels', 'HostRoleTests', 'NoiseRules', 'NoiseContext',
-        'ServiceFiles', 'CleanInstallTasks', 'LogonTypes') {
+        'ServiceFiles', 'AutomaticServices', 'UsualServiceRuns', 'CleanInstallTasks', 'LogonTypes') {
     Set-Variable -Name $table -Value $null
 }
 foreach ($part in 'Config', 'Evaluator', 'HandHeldAutostart', 'HandHeldBrowses', 'HandHeldCreatedShortcuts', 'HandHeldOfficeLists', 'HandHeldOpenedAddresses', 'HandHeldOpenedFiles', 'HandHeldRecycledItems', 'HandHeldRegistryLists', 'HandHeldUsbDisks', 'JoinRulesOfActs', 'Tables') { . (Join-Path $PSScriptRoot "$part.ps1") }
@@ -39,13 +39,13 @@ Export-ModuleMember -Function @(
     'Group-TableRow', 'Invoke-HiveBatchFileReading', 'Invoke-KnowledgeFileReading', 'Invoke-RulesFileReading', 'New-ClauseStore', 'New-ReadyTest', 'New-RunFieldReading'
     'Test-HostFolderValue', 'Test-StringList', 'Test-WindowsOwnSid'
 ) -Variable @(
-    'ActionKinds', 'ActionLevels', 'ActionsOfSeveralRecords', 'ActionTraces', 'AttemptLabels', 'AttemptRuns', 'AttributionFields', 'AutostartPlaces', 'AutostartReleasesRead', 'AutostartStartKinds', 'AutostartTechniques', 'BroaderActions', 'CarriedOutActions', 'CleanInstallTasks'
+    'ActionKinds', 'ActionLevels', 'ActionsOfSeveralRecords', 'ActionTraces', 'AttemptLabels', 'AttemptRuns', 'AttributionFields', 'AutomaticServices', 'AutostartPlaces', 'AutostartReleasesRead', 'AutostartStartKinds', 'AutostartTechniques', 'BroaderActions', 'CarriedOutActions', 'CleanInstallTasks'
     'ClockFields', 'CrossReferences', 'DataParts', 'DescriptorPieces', 'DetailFields', 'DetectionRules', 'EitherActionRecords', 'EventLogs'
-    'EventsToRead', 'FieldRoles', 'GapConditionValues', 'GapStatements', 'GroupConditions', 'HeaderFields', 'HiveBatchFile', 'HiveReadFact'
+    'EventsToRead', 'FieldRoles', 'FoldedKinds', 'GapConditionValues', 'GapStatements', 'GroupConditions', 'HeaderFields', 'HiveBatchFile', 'HiveReadFact'
     'HostRoleTests', 'HostRoleWords', 'IdentifierValues', 'Indicators', 'IndicatorsLeftOut', 'IndicatorTests', 'JoinRules', 'KindsWithNoRow'
     'KnowledgePointInTime', 'KnownNormalCases', 'LogonSessionEndedVia', 'LogonTypes', 'MessageReferences', 'MessageTexts', 'NoiseContext'
     'NoiseRules', 'NoStrings', 'NotDeterminedActions', 'NotDeterminedPrograms', 'OpenValueLabels', 'OrdinaryAutostartEntries', 'OtherRecordKinds', 'OwnDescriptorPieces', 'OwnDetailFields'
     'OwnDetailOrder', 'PatternTimeLimit', 'PolicyScriptStarts', 'ProgramFields', 'ProgramNames', 'ReadableReleases', 'RecordKinds', 'RecordKindTests', 'RecordParts'
     'RecordUses', 'ReleaseBuilds', 'RuleSets', 'RulesFileTables', 'ServiceFiles', 'SharedFieldNames', 'SpecialValues', 'Tactics', 'TakenInRules', 'Techniques', 'TechniqueTies'
-    'TieStrengths', 'TimeFields', 'ToolCsvForms', 'ValueMeanings', 'VelociraptorCollectionRoot', 'WindowEdges', 'WindowsOwnSids', 'WindowsVolumeUse', 'WrittenAt'
+    'TieStrengths', 'TimeFields', 'ToolCsvForms', 'UsualServiceRuns', 'ValueMeanings', 'VelociraptorCollectionRoot', 'WindowEdges', 'WindowsOwnSids', 'WindowsVolumeUse', 'WrittenAt'
 )

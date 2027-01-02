@@ -213,7 +213,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             RecordKind = 'string'; Field = 'string'
-            Verdict = 'one of: shown, interpolated, extrapolated, not held'; Releases = 'string-list'
+            Verdict = 'one of: shown, interpolated, extrapolated, not held, by its text'; Releases = 'string-list'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -410,6 +410,14 @@ $TableShapes = @{
         }
     }
     AttemptLabels = @{ Form = 'rows'; Fields = @{ Action = 'string'; Label = 'string' } }
+    FoldedKinds = @{
+        Form   = 'rows'
+        Fields = @{
+            Action = 'string'; RecordKind = 'string'; TextPart = 'string'; SidField = 'string'; NameField = 'string'; KeyFields = 'string-list'
+            PauseSeconds = 'integer'
+            EndedVia = 'string'; One = 'string'; Several = 'string'; Text = 'string'; SeveralText = 'string'
+        }
+    }
     OpenValueLabels = @{
         Form   = 'rows'
         Fields = @{ Label = 'string'; Field = 'string'; RecordKind = 'string'; WhereField = 'string'; WhereValue = 'string'; NotBeside = 'string-list' }
@@ -612,7 +620,7 @@ $TableShapes = @{
     NoiseContext = @{
         Form   = 'clause rows'
         Fields = @{
-            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon, the service''s own file, its place in the Windows folder, a task of a clean install, a dropped start of its engine'; Field = 'string'
+            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon, the service''s own file, its first start after a start of Windows, its usual run, its place in the Windows folder, a task of a clean install, a dropped start of its engine'; Field = 'string'
             RecordKind = 'string'; RecordField = 'string'
             Clauses = 'clauses'; SecondsBefore = 'integer'; SecondsAfter = 'integer'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -623,6 +631,14 @@ $TableShapes = @{
             Service = 'string'; ImagePath = 'string'; ParametersDll = 'string'; KeyDll = 'string'; Releases = 'string-list'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
+    }
+    AutomaticServices = @{
+        Form   = 'rows'
+        Fields = @{ Service = 'string'; ImagePath = 'string'; ServiceDll = 'string'; Releases = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+    UsualServiceRuns = @{
+        Form   = 'rows'
+        Fields = @{ Service = 'string'; ShortestSeconds = 'integer'; LongestSeconds = 'integer'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
     CleanInstallTasks = @{
         Form   = 'rows'
@@ -733,10 +749,14 @@ $TableShapes = @{
 # parameter that names who asked is taken (P1, P8 or P10, by the event), where
 # it is one that the kinds of record ask for and every value before it has its
 # own form: EvtxECmd leaves an empty value out, so a count alone would not tell
-# its place. Of the lines of a PowerShell 4103 the severity and the shell's ID
-# say nothing of the pipeline and have no name; where its lines are not these,
-# those alone are taken that a rule compares. Of a PowerShell 4100's, those that
-# a rule compares, a sign tests or a phrase names.
+# its place. Of a WUDFVerifierFailure, whose reports are folded ($FoldedKinds),
+# all the parameters (P1 to P10) are taken as one text: what stands between the
+# cabinet's ID and the first path, of an attached file or the report's folder,
+# and only where nothing but such paths, a number, the report's ID and what can
+# follow it comes after. Of the lines of a PowerShell 4103 the severity and the
+# shell's ID say nothing of the pipeline and have no name; where its lines are not
+# these, those alone are taken that a rule compares. Of a PowerShell 4100's, those
+# that a rule compares, a sign tests or a phrase names.
 $DataParts = @(
     @{ RecordKind = 'Windows PowerShell 400'; Field = 'Data'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
@@ -780,6 +800,7 @@ $DataParts = @(
        Patterns = @(
            '\A(?<Rest>)(?:\d+, ){1,2}(?:(?<EventName>StoreAgent(?:ScanForUpdatesFailure0|DownloadFailure1|InstallFailure1)), Not available, \d+, (?<P1>Update;(?:[^,]|,(?! ))*), [0-9A-Fa-f]{8}|(?<EventName>WindowsUpdateFailure3), Not available, \d+, \d+(?:\.\d+){3}, [0-9A-Fa-f]{8}, [0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}, \w+, \d+, \d+, [0-9A-Fa-f]+, (?<P8>AutomaticUpdates|UpdateOrchestrator|Update;(?:[^,]|,(?! ))*), \{[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}|(?<EventName>CbsPackageServicingFailure2), Not available, \d+, \d+(?:\.\d+){3}, [^,]+, \d+(?:\.\d+){3}, [^,]+, [^,]+, [0-9A-Fa-f]{8}, [^,]+, [^,]+, [^,]+, (?<P10>WindowsUpdateAgent|FodHelper\(LanguageFeaturesOnDemand\))(?=, \s*(?:\\\\\?\\)?[A-Za-z]:\\)), (?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
            '\A(?<Rest>)(?:.*?, )?(?:(?<EventName>(?i:APPCRASH|BEX|BEX64|CLR20r3|AppHangB1|RADAR_PRE_LEAK_64|RADAR_PRE_LEAK_WOW64|crashpad_log|SkyDriveClientError|FaultTolerantHeap|MSHTMLLAYOUTHARDASSERT)), Not available, \d+, (?<P1>.+?), (?=\d+(?:\.\d+){3}(?:,? |\z))|(?<EventName>(?i:MoAppCrash|MoAppHang|MoAppHangXProc)), Not available, \d+, (?<P1>[^,_ ]+_\d+(?:\.\d+){3}_[^,_ ]+_[^,_ ]*_[^,_ ]+), (?=praid:))(?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
+           '\A(?<Rest>)(?:\d+, ){1,2}(?<EventName>WUDFVerifierFailure), Not available, \d+, (?<Parameters>(?:(?!\\\\\?\\).)+?), (?:(?:\r\n\\\\\?\\[A-Za-z]:\\(?:[^,\r\n]|,(?! ))+)+, (?:\\\\\?\\[A-Za-z]:\\(?:[^,\r\n]|,(?! ))+, )?|\\\\\?\\[A-Za-z]:\\(?:[^,\r\n]|,(?! ))+, )\d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?\z'
            '\A(?<Rest>)(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z'
        ) }
     @{ RecordKind = 'PowerShell 4103'; Field = 'ContextInfo'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
@@ -1471,6 +1492,7 @@ function Test-TableReference {
         @('AttemptRuns', 'Action', 'kind of action', $false), @('AttemptRuns', 'RecordKind', 'record kind', $false), @('AttemptRuns', 'EndedBy', 'record kind', $false),
         @('AttemptRuns', 'Anonymous', 'record kind', $false),
         @('AttemptLabels', 'Action', 'kind of action', $false),
+        @('FoldedKinds', 'Action', 'kind of action', $false), @('FoldedKinds', 'RecordKind', 'record kind', $false),
         @('OpenValueLabels', 'RecordKind', 'record kind', $false), @('OpenValueLabels', 'NotBeside', 'record kind', $false)
     )
     foreach ($reference in $references) {
@@ -1533,8 +1555,8 @@ function Test-TableReference {
         if (-not $kindHolds) {
             $problems.Add(('table TimeFields row {0} field RecordKind: ''{1}'' is not the own kind of {2}''s event' -f $rowNumber, $row['RecordKind'], $row['Field']))
         }
-        if (($row['Verdict'] -ceq 'not held') -ne ($row['Releases'].Count -eq 0)) {
-            $problems.Add(('table TimeFields row {0} field Releases: releases go with every verdict but ''not held''' -f $rowNumber))
+        if (($row['Verdict'] -cin 'not held', 'by its text') -ne ($row['Releases'].Count -eq 0)) {
+            $problems.Add(('table TimeFields row {0} field Releases: releases go with every verdict but ''not held'' and ''by its text''' -f $rowNumber))
         }
     }
 
@@ -1763,6 +1785,7 @@ function Test-TableReference {
         # Which of Field, RecordKind and RecordField each word of Needs reads.
         $given = @($row['Field'], $row['RecordKind'], $row['RecordField'] | ForEach-Object { [int]($_ -cne '') }) -join ''
         $read = @{ 'a record beside' = @('010', '111'); 'the usual value' = @('110'); 'a dropped logon' = @('100'); 'the service''s own file' = @('100')
+            'its first start after a start of Windows' = @('100'); 'its usual run' = @('100')
             'its place in the Windows folder' = @('100', '110'); 'a task of a clean install' = @('110'); 'a dropped start of its engine' = @('111') }
         if ($read[$row['Needs']] -cnotcontains $given) {
             $problems.Add(('table NoiseContext: ''{0}'' of ''{1}'': a Field, a RecordKind or a RecordField missing, or given where it says nothing' -f $row['Needs'], $row['Rule']))
@@ -1843,7 +1866,7 @@ function Assert-TableReference {
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
         OwnDescriptorPieces = $OwnDescriptorPieces; OwnDetailOrder = $OwnDetailOrder; DataParts = $DataParts; ClockFields = $ClockFields
         ValueMeanings = $ValueMeanings; MessageReferences = $MessageReferences; MessageTexts = $MessageTexts
-        AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels; OpenValueLabels = $OpenValueLabels
+        AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels; FoldedKinds = $FoldedKinds; OpenValueLabels = $OpenValueLabels
         # Stage 3: 3-evaluator/forms
         CriticalityLevels = $CriticalityLevels; HostRoleWords = $HostRoleWords; FileRecordKinds = $FileRecordKinds; KnowledgeGaps = $KnowledgeGaps
         Indicators = $Indicators; IndicatorTests = $IndicatorTests; ProgramNames = $ProgramNames; IndicatorsLeftOut = $IndicatorsLeftOut

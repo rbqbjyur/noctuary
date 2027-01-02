@@ -112,7 +112,9 @@ repeat on most rows and give the analyst nothing to act on.
   of its own in its place, with one exception, refused logons: which of
   them make one row, and which of them a logon came directly after, are
   its own choices (ADR 0011), and claim nothing of how their records
-  relate (added 2026-12-22). The run log
+  relate (added 2026-12-22). Actions alike in everything but the time, told as
+  one (ADR 0011), are another such choice: nothing is joined, each stays
+  an action of its own in their number (added 2027-01-02). The run log
   and the overview count the ties each rule made, one for each record it
   joined to an action's others (amended 2026-12-23: it read "the rows
   each rule made"), and the overview gives each rule's certainty once; a
@@ -555,7 +557,10 @@ repeat on most rows and give the analyst nothing to act on.
   controller asks of itself for one, the credentials check before a
   logon or a refused one, the explicit credentials behind a logon of the
   window manager or the font driver host, an installer's closing record,
-  a new or deleted account's place in the group None, the lookups of a
+  a new or deleted account's place in the group None, what stands beside
+  a new account (that it was enabled, its password set, its changes, its
+  place in the group Users given or taken away) and the change beside a
+  new password (both added 2027-01-02, below), the lookups of a
   group's members by the process that asks for a restore point (added
   2026-12-31), the providers,
   console and listener of a PowerShell engine as it starts, the client's error
@@ -607,6 +612,20 @@ repeat on most rows and give the analyst nothing to act on.
   A sign-in with a Microsoft account's cached credentials writes the account
   with nothing shown as changed (4738); it goes into that logon only where the
   host is known to be no domain controller.
+  A new account's records go into its creation where they name it, were
+  written by the same account and stand at most 1 s after the 4720 (added
+  2027-01-02). A new password that somebody sets within that second is then
+  no row: the records do not tell it from the creation's own, of which Windows
+  often writes two within 0.1 s. Details give the time of the last one; JSON
+  Lines lists each record. Kept as rows
+  are a place in any other group, which gives the account its rights; a
+  change that shows a delegation, a SID history or a flag other than an
+  ordinary new account's; and what stands beside an account that Windows'
+  setup creates, for which the knowledge base holds no such tie: a noise rule
+  takes that creation, and would take them with it. The knowledge base
+  counts a 4738 by ANONYMOUS LOGON, which a domain controller can write
+  beside a creation or a new password, as part of the act too; it names
+  another account than the act's, so it keeps its row.
   The row that takes them in keeps its own time, techniques and phrase,
   and the account its own records name. Where they name none, and the
   record taken in names who acted, the row is put down to that account:
@@ -617,7 +636,8 @@ repeat on most rows and give the analyst nothing to act on.
   logon's ID and authentication package; a product's version, language
   and manufacturer; the SID in a PowerShell record's header, and the
   process ID where the engine's own record holds none; the groups looked
-  up, added 2026-12-31), a Source
+  up, added 2026-12-31; when a new account was enabled and its password set,
+  its group, and its flags that changed, added 2027-01-02), a Source
   reference for each kind of record, and those indicators that are a
   sign of a record (ADR 0008). A noise rule reads its own records alone,
   and what it took in is dropped or kept with it.
@@ -726,9 +746,10 @@ repeat on most rows and give the analyst nothing to act on.
   and never by how long an action went on, so that a kind reads the same way
   throughout: a scheduled task's run, a Remote Desktop logon or reconnect,
   whose end is the time its connection had ended by, several refused logons
-  told as one action (ADR 0011), and a use that SRUM recorded more than once,
+  told as one action (ADR 0011), several actions alike in everything but the time
+  (ADR 0011; added 2027-01-02), and a use that SRUM recorded more than once,
   whose two rows stand at its first and its last record. A PowerShell script
-  block's run, a network logon and a process have one row: most are over within
+  block's run, a single network logon and a process have one row: most are over within
   seconds, and a second row for each would tell little. A use that SRUM
   recorded once has one row too, and is not counted as without an end. It stays
   one action: both rows have its account, criticality, indicator matches, caveats, records and Details, the
@@ -748,7 +769,7 @@ repeat on most rows and give the analyst nothing to act on.
   Where the last row's time is one by which the action had ended, the length is
   the longest it can have been, `at most 8 h 5 min`, rounded up; of a use it is
   the time between its first and its last record, `over 3 h`. Refused logons
-  give none: nothing went on between them.
+  and actions alike give none: nothing went on between them.
   An action whose records show its end alone has one row, at that time, whose
   Descriptor says that the start is not recorded: a second row, and a length,
   would give it a start that nothing shows.
@@ -758,6 +779,14 @@ repeat on most rows and give the analyst nothing to act on.
   where its time puts it. The alternatives were the end in Details alone, as
   before, which shows nothing at the place where the action ended, and two rows
   that each stand for themselves, which would count, rate and match an action twice.
+- **A service's stop shows when the service had started** (added 2027-01-01).
+  Its start and its stop (System 7036) are two acts, often of two causes, and
+  keep a row each. The stop's row has the time of the start it ended, `Started`
+  in Details, and the start's record among its `Records`, as
+  `cross-referenced`; no sign, account or host is taken from it. The two are
+  tied within one log by the service's key name and the order of the record
+  numbers: the service's record before the stop must be a start, and no start
+  of Windows may lie between. Otherwise the row says nothing of a start.
 - **Row values** are taken once from a row's records, each value kept
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from

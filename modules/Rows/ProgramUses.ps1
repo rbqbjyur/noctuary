@@ -46,7 +46,8 @@ $ProgramRunFields = @(
 function Get-UsedProgramPath {
     # The path in the text by which SRUM names what was used, the name of the
     # group of services in brackets after it taken off; '' for a text that is
-    # no path: an app package, or the made name of a host of services. Pure.
+    # no path: an app package, or a service host under a name that SRUM gives
+    # it. Pure.
     param([string]$Text)
     if (-not $Text.StartsWith('\Device\', [StringComparison]::OrdinalIgnoreCase)) { return '' }
     if ($Text.EndsWith(']', [StringComparison]::Ordinal)) {

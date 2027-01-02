@@ -176,7 +176,10 @@ On its own, always a timeline row. It stands for one action, whether
 one record shows it or several, from one artefact or more. What Windows
 writes as part of the action stands on its row (**Record taken in**). Refused
 logons that follow one another, alike in what ADR 0011 names, are one
-action there, with two rows: so many attempts over a period. One kind of
+action there, with two rows: so many attempts over a period. So are the
+routine actions ADR 0011 names, such as the network logons of another host's
+computer account, where they follow one another alike in everything but the
+time. One kind of
 row stands for no action: a file recorded in Amcache, or the files of one folder that
 Windows recorded there at once, which shows that a program's file was
 there and not that it ran (ADR 0012). An action with two ends can have two
@@ -285,8 +288,9 @@ A record that Windows writes as part of another act, such as the network
 logon before a Remote Desktop logon, and that stands on that act's row
 instead of having one. Unlike a cross-reference it has no row of its own;
 unlike the act's own records it dates nothing but the end of a Remote
-Desktop connection, of a logon session or of a process, and it names the
-account only where they name none,
+Desktop connection, of a logon session or of a process, and what was done
+to a new account as it was made, and it names the account only where they
+name none,
 as in the start of a PowerShell engine.
 _Avoid_: merged, folded, absorbed record
 
@@ -675,10 +679,10 @@ What the analyser writes where it cannot establish a value, always
 with its reason: the knowledge it needs is not held, what would show
 it was found but not read or was unreadable, or the input does not
 show it. It is never a guess and never left empty. A descriptor for
-which the knowledge base has no phrase yet has one of the analyser's
-own instead. A side of an
-action that crosses hosts is shown as `?` instead, its reason in the
-row's caveats.
+which the knowledge base has no phrase yet, or one that does not say
+what the row's record shows, has one of the analyser's own until it
+does. A side of an action that crosses hosts is shown as `?` instead, its
+reason in the row's caveats.
 
 **Knowledge gap**:
 Knowledge a release's design needs that was not held when the release
@@ -739,7 +743,8 @@ The analyser's rule that keeps one known ordinary form of an action off
 the timeline, told by its record's values and, where these do not settle
 it, by its context: a record beside it, a value most such records share,
 a dropped logon it belongs to, the dropped start of its PowerShell engine,
-the file a service is set to run, a program's place in the host's own Windows
+the file a service is set to run, a service's first start since Windows
+started, how long a service ran, a program's place in the host's own Windows
 folder, or, for a scheduled task's run, the host's release, the task's last
 change and any request to stop the run. Written from a condition the knowledge base holds or from an unreviewed
 test, never on an account alone.

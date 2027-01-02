@@ -985,7 +985,7 @@ $HandHeldTables = @{
            Words = 'svchost.exe in System32, by its path in the Windows folder, with no group of services named or one of 70, on a row with no run of it known'
            Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: SRUM names no service: an intruder''s service in one of these groups, a use of it as a cover and a file put in its place look the same'
            Grade = 'inferred'; RestsOn = 'knowledge base' }
-        @{ Name = 'host of services with a made name used, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @(); Releases = @()
+        @{ Name = 'service host under a name that SRUM gives it'; Kinds = @('SRUM use in a period'); Roles = @(); Releases = @()
            Actions = @('program used in a period')
            Clauses = @(
             @(, @{ Field = 'ExeInfo'; Test = 'starts-with'; Values = @('svc.') }),
@@ -1114,6 +1114,47 @@ $AttemptLabels = @(
     @{ Action = 'cached interactive logon refused'; Label = '{} refused interactive logons with cached credentials (logon type 11)' }
 )
 
+# The actions of which those that follow one another, alike in everything but the
+# time, are one row (src\RepeatFolder.cs; our own choice): each of Action alone, by
+# records of RecordKind alone. What is shown of them has to be the same; KeyFields,
+# the record's own values that have to be the same beside it, an address however
+# it is written; a row with a record that has no value in one of them is never in a
+# run. TextPart: a part of the record's unnamed text ($DataParts) that one of the
+# kind has to have, '' where the kind asks for none; Details gives it of a run
+# alone, since those of one action have the whole text. Another PauseSeconds or
+# more after the last is a run of its own.
+# SidField and NameField: the account, which Get-ComputerAccountSid has to hold
+# for another host's computer account; '' where the kind asks for none. EndedVia:
+# what a session's end is taken in by (Via); one that lasted longer than the pause
+# is a row of its own; '' where there is no session. The words: One and Several of
+# them, and SeveralText, what Text, a text of the action's phrase, reads on their
+# rows, after 'First of' or 'Last of', <number> their number. The cause of a
+# failed update is its error and its source, not the address asked, which holds
+# the versions of the day. Of the error reports only those of WUDFVerifierFailure
+# have their parameters read, and so are of the kind.
+$FoldedKinds = @(
+    @{ Action = 'network logon of a name ending in $'; RecordKind = 'Security 4624 type 3'; TextPart = ''
+       SidField = 'TargetUserSid'; NameField = 'TargetUserName'
+       KeyFields = @('TargetUserSid', 'IpAddress', 'AuthenticationPackageName'); PauseSeconds = 3600; EndedVia = 'logon session ended by'
+       One = 'logon'; Several = 'logons'
+       Text = 'A network logon by {}'; SeveralText = '<number> network logons by {}' }
+    @{ Action = 'security intelligence update failed'; RecordKind = 'Defender 2001'; TextPart = ''
+       SidField = ''; NameField = ''
+       KeyFields = @('Error Code', 'Error Description', 'Update Source'); PauseSeconds = 21600; EndedVia = ''
+       One = 'failed update'; Several = 'failed updates'
+       Text = 'A security intelligence update failed'; SeveralText = '<number> failed security intelligence updates' }
+    @{ Action = 'share connection failed'; RecordKind = 'SMBClient 31010'; TextPart = ''
+       SidField = ''; NameField = ''
+       KeyFields = @('ShareName', 'Reason', 'Status'); PauseSeconds = 3600; EndedVia = ''
+       One = 'failure'; Several = 'failures'
+       Text = 'A share could not be opened on a server'; SeveralText = '<number> failures to open a share on a server' }
+    @{ Action = 'Windows error report created'; RecordKind = 'Windows Error Reporting 1001'; TextPart = 'Parameters'
+       SidField = ''; NameField = ''
+       KeyFields = @('EventName', 'Parameters'); PauseSeconds = 3600; EndedVia = ''
+       One = 'report'; Several = 'reports'
+       Text = 'A Windows Error Reporting report was created'; SeveralText = '<number> Windows Error Reporting reports' }
+)
+
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
 # acted is not settled. It is shown for what it is and names nobody in Account
@@ -1135,7 +1176,9 @@ $AttemptLabels = @(
 # And of a task's action that failed the task and the action: the knowledge base
 # ranks the error and the run alone, and where the log no longer holds the run's
 # other records, nothing else on the row says which task it was.
+# And up to when Defender removed its history, the text that was converted.
 $OwnDetailFields = @(
+    @{ Action = 'malware history deleted'; RecordKind = 'Defender 1013'; Field = 'TimestampAsWritten'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'CandidatePath'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'RunCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'UserAssist value'; Field = 'LaunchCount'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
@@ -1326,6 +1369,40 @@ $OwnDescriptorPieces = @(
     @{ Action = 'system time changed by Windows time'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by Windows time'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 2; RecordKind = 'Security 4616'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time synchronised with hardware clock'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    # In place of a phrase of the knowledge base's, which $DescriptorPieces is made
+    # without: each says what its own kind of record shows.
+    @{ Action = 'credentials validated'; Piece = 1; InsteadOfLabel = $true; Text = '{}''s credentials were checked over NTLM'; FieldPlace = 1; RecordKind = 'Security 4776'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'credentials validated'; Piece = 2; InsteadOfLabel = $false; Text = ', from {}'; FieldPlace = 1; RecordKind = 'Security 4776'; Field = 'Workstation'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'credentials validated'; Piece = 3; InsteadOfLabel = $true; Text = 'A Kerberos ticket-granting ticket was requested for {}'; FieldPlace = 1; RecordKind = 'Security 4768'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'credentials validated'; Piece = 4; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'Security 4768'; Field = 'IpAddress'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'network logon of a name ending in $'; Piece = 1; InsteadOfLabel = $true; Text = 'A network logon by {}'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'network logon of a name ending in $'; Piece = 2; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'IpAddress'; NoValue = @('-', '0.0.0.0'); Grade = 'none'; RestsOn = 'our own choice' }
+    # As which of the two accounts that the kind's own test lets through, by the
+    # record's SID: its account name is the computer's.
+    @{ Action = 'Windows built in group created'; Piece = 1; InsteadOfLabel = $true; Text = 'The built-in group {} was created'; FieldPlace = 1; RecordKind = 'Security 4731'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group created'; Piece = 1; InsteadOfLabel = $true; Text = 'The built-in group {} was created'; FieldPlace = 2; RecordKind = 'Security 4727'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group created'; Piece = 2; InsteadOfLabel = $false; Text = ' as SYSTEM'; FieldPlace = 1; RecordKind = 'Security 4731'; Field = 'SubjectUserSid'; NoValue = @('S-1-5-7'); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group created'; Piece = 2; InsteadOfLabel = $false; Text = ' as SYSTEM'; FieldPlace = 2; RecordKind = 'Security 4727'; Field = 'SubjectUserSid'; NoValue = @('S-1-5-7'); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group created'; Piece = 3; InsteadOfLabel = $false; Text = ' as ANONYMOUS LOGON'; FieldPlace = 1; RecordKind = 'Security 4731'; Field = 'SubjectUserSid'; NoValue = @('S-1-5-18'); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group created'; Piece = 3; InsteadOfLabel = $false; Text = ' as ANONYMOUS LOGON'; FieldPlace = 2; RecordKind = 'Security 4727'; Field = 'SubjectUserSid'; NoValue = @('S-1-5-18'); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group written'; Piece = 1; InsteadOfLabel = $true; Text = 'Windows'' own group {} was written'; FieldPlace = 1; RecordKind = 'Security 4735'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group written'; Piece = 1; InsteadOfLabel = $true; Text = 'Windows'' own group {} was written'; FieldPlace = 2; RecordKind = 'Security 4737'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group written'; Piece = 2; InsteadOfLabel = $false; Text = ' as SYSTEM'; FieldPlace = 1; RecordKind = 'Security 4735'; Field = 'SubjectUserSid'; NoValue = @('S-1-5-7'); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group written'; Piece = 2; InsteadOfLabel = $false; Text = ' as SYSTEM'; FieldPlace = 2; RecordKind = 'Security 4737'; Field = 'SubjectUserSid'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group written'; Piece = 3; InsteadOfLabel = $false; Text = ' as ANONYMOUS LOGON'; FieldPlace = 1; RecordKind = 'Security 4735'; Field = 'SubjectUserSid'; NoValue = @('S-1-5-18'); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group written'; Piece = 4; InsteadOfLabel = $false; Text = ', its name unchanged'; FieldPlace = 1; RecordKind = 'Security 4735'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows built in group written'; Piece = 4; InsteadOfLabel = $false; Text = ', its name unchanged'; FieldPlace = 2; RecordKind = 'Security 4737'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    # The member's name for each SID that the kind's own test lets through; that
+    # of a 4728 is an account of the host, named by the run's own records.
+    @{ Action = 'Windows default member added'; Piece = 1; InsteadOfLabel = $true; Text = 'The default member INTERACTIVE was added'; FieldPlace = 1; RecordKind = 'Security 4732'; Field = 'MemberSid'; NoValue = @('S-1-5-11', 'S-1-5-17'); Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Action = 'Windows default member added'; Piece = 2; InsteadOfLabel = $true; Text = 'The default member Authenticated Users was added'; FieldPlace = 1; RecordKind = 'Security 4732'; Field = 'MemberSid'; NoValue = @('S-1-5-4', 'S-1-5-17'); Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Action = 'Windows default member added'; Piece = 3; InsteadOfLabel = $true; Text = 'The default member IUSR was added'; FieldPlace = 1; RecordKind = 'Security 4732'; Field = 'MemberSid'; NoValue = @('S-1-5-4', 'S-1-5-11'); Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Action = 'Windows default member added'; Piece = 4; InsteadOfLabel = $true; Text = 'The default member {} was added'; FieldPlace = 1; RecordKind = 'Security 4728'; Field = 'MemberSid'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows default member added'; Piece = 5; InsteadOfLabel = $false; Text = ' to the group {} as SYSTEM'; FieldPlace = 1; RecordKind = 'Security 4732'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows default member added'; Piece = 5; InsteadOfLabel = $false; Text = ' to the group {} as SYSTEM'; FieldPlace = 2; RecordKind = 'Security 4728'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    # Of the accounts this kind is of, defaultuser0 alone is one that setup made.
+    @{ Action = 'Windows setup account disabled'; Piece = 1; InsteadOfLabel = $true; Text = 'The account {} of Windows'' setup was disabled as SYSTEM'; FieldPlace = 1; RecordKind = 'Security 4725'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account disabled'; Piece = 2; InsteadOfLabel = $true; Text = 'The built-in account {} was disabled as SYSTEM, as Windows'' setup does'; FieldPlace = 1; RecordKind = 'Security 4725'; Field = 'TargetUserName'; NoValue = @('defaultuser0'); Grade = 'none'; RestsOn = 'our own choice' }
 )
 
 # The fields Details gives, in this order, for these records, the record's
