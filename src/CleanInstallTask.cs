@@ -45,12 +45,13 @@ namespace Noctuary.Helpers {
         private bool IsStopAskedFor(object given) { return Array.IndexOf(RowTimes.ReadRecord(given).Kinds, stopAskedFor) >= 0; }
 
         // Of the row's cross-references: the task's creation, whoever made it, or a
-        // change whose record names an account that is not Windows' own. An update
-        // that names nobody is Windows' as a matter of course (ADR 0011).
+        // change whose record names an account that is not Windows' own, or most likely
+        // names who made it (Find-LikelyChange). An update that names nobody is Windows' as a matter of course (ADR 0011).
         private bool IsSomebodysChange(object given) {
             IDictionary reference = PowerShellValue.ReadTable(given);
             if (PowerShellValue.ReadText(reference["Via"]) != taskChangeVia) { return false; }
             if (!PowerShellValue.ReadFlag(reference["UpdateAlone"])) { return true; }
+            if (PowerShellValue.Unwrap(reference["NamedBy"]) != null) { return true; }
             if (PowerShellValue.ReadTexts(reference["Brings"]).Length == 0) { return false; }
             object sid;
             RowTimes.ReadRecord(reference["Record"]).Fields.TryGetValue("SubjectUserSid", out sid);

@@ -33,14 +33,15 @@ namespace Noctuary.Helpers {
         public string PutDownBy = "";  // of a program's start that a task or the service manager made, or a start of theirs, the Via of
                                        // the cross-references that alone say whose it is (Find-StartOrigin); "" for any other row
         public Hashtable NamedBy;      // of a program's start put down to the account that one record names, @{ Record; Field }, the
-                                       // row's own or a cited one (Find-StartOrigin); else null
+                                       // row's own or a cited one (Find-StartOrigin), and of a task's update, or a run or start
+                                       // after it, that its 140 most likely names who made, with Likely, why; else null
         // By 2-host:
         public string ExaminedSide = ""; // "source" or "destination"; "" where the action does not cross hosts
         public string OtherSide = "";  // the other host as Host gives it, "?" where not named, "" where ExaminedSide is ""
         // By 2-logon-sessions/accounts, then, where it left AttributionBasis "", by 2-active-windows/attribution:
         public string[] Accounts = Empty.Texts; // the accounts the action is put down to
-        public string AttributionBasis = ""; // "definitive", "active window" or "not determined"; never "" when written
-        public string AttributionNote = "";  // the reason of "not determined", without its brackets, else ""
+        public string AttributionBasis = ""; // "definitive", "most likely", "active window" or "not determined"; never "" when written
+        public string AttributionNote = "";  // the reason of "most likely" or "not determined", without its brackets, else ""
         public string[] ActiveWindows = Empty.Texts; // the active windows' names, W1 on
         // By 3-indicators/match and 2-correlator, then put in order by 3-indicators/case-and-order:
         public object[] Matches = Empty.Objects; // each a RowMatch, the strongest first

@@ -15,15 +15,16 @@ namespace Noctuary.Helpers {
     // What a row's records put its action down to.
     public sealed class Attribution {
         public string[] Accounts = Empty.Texts; // each once, by its name, else its SID
-        public string Basis = "";               // "definitive" or "not determined"; "" where they settle nothing
-        public string Note = "";                // the reason of "not determined", else ""
+        public string Basis = "";               // "definitive", "most likely" or "not determined"; "" where they settle nothing
+        public string Note = "";                // the reason of "most likely" or "not determined", else ""
         public string[] Caveats = Empty.Texts;
     }
 
     public sealed class RowAttribution {
         // A row of $AttributionFields: the field that holds the account the owner's
-        // decision names, where its SID begins with one of SidBegins, any where none.
-        private sealed class Decision { public string RecordKind; public string Field; public string RequesterField; public string[] SidBegins; }
+        // decision names, where its SID begins with one of SidBegins, any where none,
+        // and the caveat of a row put down so.
+        private sealed class Decision { public string RecordKind; public string Field; public string RequesterField; public string[] SidBegins; public string Caveat; }
 
         // A row of $DefenderSettings: a value's name, or that of a key for any below it.
         private sealed class DefenderSetting { public string Name; public bool IsKey; }
@@ -77,7 +78,8 @@ namespace Noctuary.Helpers {
             decisions = DetailTables.ReadGroups(tables["AttributionFields"], delegate(IDictionary row) {
                 return new Decision {
                     RecordKind = PowerShellValue.ReadText(row["RecordKind"]), Field = PowerShellValue.ReadText(row["Field"]),
-                    RequesterField = PowerShellValue.ReadText(row["RequesterField"]), SidBegins = PowerShellValue.ReadTexts(row["SidBegins"])
+                    RequesterField = PowerShellValue.ReadText(row["RequesterField"]), SidBegins = PowerShellValue.ReadTexts(row["SidBegins"]),
+                    Caveat = PowerShellValue.ReadText(row["Caveat"])
                 };
             });
             foreach (List<Decision> ofAction in decisions.Values) {
@@ -136,14 +138,20 @@ namespace Noctuary.Helpers {
             string note = "";        // the first of those of the others
             foreach (string action in row.Actions) {
                 ActionFacts facts = FactsOf(action);
-                List<NamedAccount> decided = DecidedAccounts(row, facts);
-                if (decided.Count > 0) { return Definitive(decided, row); }
+                List<string> caveats = new List<string>();
+                List<NamedAccount> decided = DecidedAccounts(row, facts, caveats);
+                if (decided.Count > 0) {
+                    Attribution found = Definitive(decided, row);
+                    found.Caveats = caveats.ToArray();
+                    return found;
+                }
                 if (facts.IsTaskRun) { putDownBy = taskChangeVia; }
                 if (facts.IsCarriedOut) { isCarriedOut = true; }
                 if (facts.Note == "") { isLeftOpen = true; } else if (note == "") { note = facts.Note; }
             }
 
-            // The account that one record names for a program's start (Find-StartOrigin).
+            // The account that one record names for a program's start (Find-StartOrigin),
+            // or most likely for a task's update and the runs after it (Find-LikelyChange).
             if (row.NamedBy != null) {
                 Attribution named = ByNamingRecord(row);
                 if (named != null) { return named; }
@@ -293,15 +301,17 @@ namespace Noctuary.Helpers {
         }
 
         // Those of the nearest kind of action whose decision finds any in the row's
-        // records.
-        private List<NamedAccount> DecidedAccounts(Row row, ActionFacts facts) {
+        // records; caveats: theirs, each once.
+        private List<NamedAccount> DecidedAccounts(Row row, ActionFacts facts, List<string> caveats) {
             List<NamedAccount> accounts = new List<NamedAccount>();
             foreach (List<Decision> ofName in facts.Decisions) {
                 foreach (Decision decision in ofName) {
                     foreach (object item in row.Records) {
                         KeptRecord record = RowTimes.ReadRecord(item);
                         NamedAccount account = Array.IndexOf(record.Kinds, decision.RecordKind) < 0 ? null : recordAccounts.InField(record, decision.Field);
-                        if (account != null && HasSidOf(decision, account)) { accounts.Add(account); }
+                        if (account == null || !HasSidOf(decision, account)) { continue; }
+                        accounts.Add(account);
+                        if (decision.Caveat != "" && !caveats.Contains(decision.Caveat)) { caveats.Add(decision.Caveat); }
                     }
                 }
                 if (accounts.Count > 0) { break; }
@@ -318,9 +328,15 @@ namespace Noctuary.Helpers {
         private Attribution ByNamingRecord(Row row) {
             KeptRecord record = RowTimes.ReadRecord(row.NamedBy["Record"]);
             string field = PowerShellValue.ReadText(row.NamedBy["Field"]);
-            NamedAccount account = recordAccounts.InField(record, field);
+            string likely = PowerShellValue.Unwrap(row.NamedBy["Likely"]) as string;
+            // The part of an account that a record most likely names is not held: a "given" one.
+            NamedAccount account = likely == null ? recordAccounts.InField(record, field) : countedAccounts.OnSide(record, "given", new string[] { field });
             if (account == null) { return null; }
             Attribution found = Definitive(new List<NamedAccount> { account }, row);
+            if (likely != null) {
+                found.Basis = "most likely";
+                found.Note = likely;
+            }
             // The Subject of a 4688 whose Target is set.
             if (field == "SubjectUserName" && Array.IndexOf(record.Kinds, "Security 4688") >= 0 && LogonIdOf(record, "TargetLogonId") != "0" && !creatorShown) {
                 found.Caveats = new string[] { CreatorNotShown };

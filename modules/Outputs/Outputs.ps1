@@ -942,6 +942,23 @@ $FieldLabels = @(
     @{ Label = 'Noted in File MRU'; Field = 'EntryTime'; RecordKinds = @('Office File MRU entry', 'Office File MRU entry, new file') }
     @{ Label = 'Office''s own shortcut last modified'; Field = 'Modified'; RecordKinds = @('Office shortcut', 'Office shortcut, new file') }
     @{ Label = 'Office''s own shortcut created'; Field = 'Created'; RecordKinds = @('Office shortcut, first time', 'Office shortcut, new file, first time') }
+    # USB disks.
+    @{ Label = 'Model'; Field = 'DiskModel'; RecordKinds = @('') }
+    @{ Label = 'Manufacturer'; Field = 'DiskMaker'; RecordKinds = @('') }
+    @{ Label = 'Device'; Field = 'DeviceId'; RecordKinds = @('Partition 1006', 'USB disk first installed, by the registry', 'USB disk last connected, by the registry'
+        'USB disk there at a start of Windows, by the registry', 'USB disk last removed, by the registry') }
+    @{ Label = 'Size'; Field = 'DiskSize'; RecordKinds = @('') }
+    @{ Label = 'Serial number'; Field = 'DiskSerial'; RecordKinds = @('') }
+    @{ Label = 'ID made by Windows'; Field = 'IdMadeByWindows'; RecordKinds = @('') }
+    @{ Label = 'Volume name'; Field = 'VolumeName'; RecordKinds = @('') }
+    @{ Label = 'Volume serial number'; Field = 'VolumeSerial'; RecordKinds = @('') }
+    @{ Label = 'Drive letter, last one known'; Field = 'DriveLetter'; RecordKinds = @('') }
+    @{ Label = 'First connected, on record'; Field = 'FirstConnected'; RecordKinds = @('') }
+    @{ Label = 'Still connected at'; Field = 'StillThere'; RecordKinds = @('') }
+    @{ Label = 'Signed in while it was connected'; Field = 'SignedIn'; RecordKinds = @('') }
+    @{ Label = 'First installed, by the registry'; Field = 'FirstInstalled'; RecordKinds = @('USB disk first installed, by the registry', 'USB disk first installed, by the registry beside an event') }
+    @{ Label = 'Last connected, by the registry'; Field = 'LastConnected'; RecordKinds = @('USB disk last connected, by the registry', 'USB disk there at a start of Windows, by the registry', 'USB disk last connected, by the registry beside an event') }
+    @{ Label = 'Last removed, by the registry'; Field = 'LastRemoved'; RecordKinds = @('USB disk last removed, by the registry', 'USB disk last removed that was there at a start of Windows, by the registry', 'USB disk last removed, by the registry beside an event') }
 )
 
 # Stage 3: 5-csv/one-walk

@@ -324,6 +324,78 @@ function Find-CreationOfUpdate {
     return $creation
 }
 
+function Find-NextRun {
+    # The first of a task's runs after -Update; $null where there is none and where
+    # which it is cannot be told. -Runs and -Update as New-PlacedRecord gives them. Pure.
+    param($Runs, [hashtable]$Update)
+    $next = $null
+    foreach ($run in $Runs) {
+        if ($run['First'] -lt 0) { return $null } # of no known time
+        if (Test-RecordEarlier -One $run -Other $Update) { continue }
+        if (-not (Test-RecordEarlier -One $Update -Other $run)) { return $null }
+        if ($null -eq $next -or (Test-RecordEarlier -One $run -Other $next)) { $next = $run }
+    }
+    foreach ($run in $Runs) {
+        if ($null -eq $next -or [object]::ReferenceEquals($run['Record'], $next['Record']) -or (Test-RecordEarlier -One $run -Other $Update)) { continue }
+        if (-not (Test-RecordEarlier -One $next -Other $run)) { return $null }
+    }
+    return $next
+}
+
+function Find-LikelyChange {
+    # The updates whose 140 most likely names who made them (the knowledge base,
+    # inferred): it names a user's account, written with its domain, and the task's
+    # next 100 another one, with no creation, change or deletion of the task that may
+    # lie between. Not one that is part of a creation (Find-CreationOfUpdate), nor one
+    # with a 4702, its own or another at most -BesideSeconds away, which can name who made
+    # it (Find-TaskChange). Two accounts of one name in two domains
+    # count as one, since one domain can be written in two ways. -Changes:
+    # Get-TaskChangeList's; -Occurrences: over all records, by action. A HashSet, the
+    # Ids of the 140s. Pure.
+    param([hashtable]$Changes, $Occurrences, [int]$BesideSeconds, [hashtable]$HostClock)
+    $likely = [System.Collections.Generic.HashSet[int]]::new()
+    $ownNames = @($WindowsOwnSids | ForEach-Object { $_['Name'] })
+    $runsOf = $null # a task, as in ByTask, to its 100s; made where one is asked for
+    foreach ($task in $Changes['ByTask'].Keys) {
+        if ($Changes['NotPlaced'].Contains($task)) { continue }
+        foreach ($update in $Changes['ByTask'][$task]) {
+            $record = $update['Record']
+            if ($null -ne $update['Naming'] -or $record['Kinds'] -cnotcontains 'TaskScheduler 140') { continue }
+            $given = Get-OneFieldText -Record $record -Field 'UserName'
+            $name = $given.Substring($given.LastIndexOf('\') + 1)
+            if ($name.Length -eq $given.Length -or $name.EndsWith('$', [StringComparison]::Ordinal) -or $ownNames -contains $name) { continue }
+            if ($null -ne (Find-CreationOfUpdate -Changes $Changes['ByTask'][$task] -Update $update -BesideSeconds $BesideSeconds)) { continue }
+
+            if ($null -eq $runsOf) {
+                $runsOf = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+                if ($Occurrences.ContainsKey('scheduled task ran')) {
+                    foreach ($occurrence in $Occurrences['scheduled task ran']) {
+                        foreach ($started in $occurrence['Records']) {
+                            if ($started['Kinds'] -ccontains 'TaskScheduler 100') {
+                                Add-ToNameList -Lists $runsOf -Record $started -Name $started['Fields']['TaskName'] -Item (New-PlacedRecord -Record $started -HostClock $HostClock)
+                            }
+                        }
+                    }
+                }
+            }
+            if (-not $runsOf.ContainsKey($task)) { continue }
+            $next = Find-NextRun -Runs $runsOf[$task] -Update $update
+            if ($null -eq $next) { continue }
+            $ranAs = Get-OneFieldText -Record $next['Record'] -Field 'UserContext'
+            if ($ranAs.IndexOf('\') -lt 0 -or [string]::Equals($ranAs.Substring($ranAs.LastIndexOf('\') + 1), $name, [StringComparison]::OrdinalIgnoreCase)) { continue }
+            $isLikely = $true
+            foreach ($other in $Changes['ByTask'][$task]) {
+                if ([object]::ReferenceEquals($other, $update)) { continue }
+                $mayLieBetween = -not (Test-RecordEarlier -One $other -Other $update) -and -not (Test-RecordEarlier -One $next -Other $other)
+                $namesWho = $null -ne $other['Naming'] -and [Math]::Abs($other['First'] - $update['First']) -le $BesideSeconds * [TimeSpan]::TicksPerSecond
+                if ($mayLieBetween -or $namesWho) { $isLikely = $false; break }
+            }
+            if ($isLikely) { $null = $likely.Add($record['Id']) }
+        }
+    }
+    return ,$likely
+}
+
 function Find-TaskChange {
     # For each row of a task's run, or of a task that did not start, the entry
     # of CrossReferences that says whose the version that ran is (ADR 0011), or
@@ -334,7 +406,8 @@ function Find-TaskChange {
     # since, both records from below Windows.old or neither: a name alone does
     # not show that an upgrade carried the task over (inferred, the knowledge
     # base; who acted is a 4698's or 4702's Subject, never the account a 106 or
-    # 140 names). A change that only a 106 or 140 shows takes the 4698 or 4702
+    # 140 names, bar an update's of Find-LikelyChange: the entry then has NamedBy,
+    # the row's, and brings nothing). A change that only a 106 or 140 shows takes the 4698 or 4702
     # of its task at most -BesideSeconds away, before the run and with no
     # deletion between: one registration can write a 106 and a 140, or a record
     # too far for its join rule. $null for a run with no such change.
@@ -352,6 +425,7 @@ function Find-TaskChange {
     $changes = Get-TaskChangeList -Occurrences $Occurrences -HostClock $HostClock
     $byTask = $changes['ByTask']
     $notPlaced = $changes['NotPlaced']
+    $likely = Find-LikelyChange -Changes $changes -Occurrences $Occurrences -BesideSeconds $BesideSeconds -HostClock $HostClock
 
     $entries = [System.Collections.Generic.List[object]]::new()
     foreach ($row in $Rows) {
@@ -410,6 +484,9 @@ function Find-TaskChange {
             $entry['Record'] = $naming
             $entry['RecordKind'] = $naming['Kinds'][0]
             $entry['Brings'] = [string[]]@('SubjectUserSid', 'SubjectUserName', 'SubjectDomainName', 'SubjectLogonId')
+        } elseif ($likely.Contains($change['Record']['Id'])) {
+            $changedAt = ConvertTo-TimeText -Time $change['Record']['Time'] -KnownUtc $HostClock['WrittenKnownUtc']
+            $entry['NamedBy'] = @{ Record = $change['Record']; Field = 'UserName'; Likely = $LikelyChangeNotes['Run'].Replace('{}', $changedAt) }
         }
         $entries[$entries.Count - 1] = $entry
     }
@@ -770,7 +847,8 @@ function Get-CrossReferenceLogLine {
 function Invoke-CrossReference {
     # The step 'taking values from other actions': on each row the entries of
     # $CrossReferences, on the row of a task's run, or of a task that did not
-    # start, then the task's creation or last change, on the row of a service's
+    # start, then the task's creation or last change, on the row of an update who
+    # most likely made it (Find-LikelyChange), on the row of a service's
     # start, or of one that timed out, its installation, on the row of a
     # service's stop the time of its start, for each 4688 a row holds the
     # creator's own start record, which brings no value: it is there to be
@@ -809,7 +887,13 @@ function Invoke-CrossReference {
                 continue
             }
             Add-RowCrossReference -Row $rows[$i] -Entry $entries[$i]
+            $rows[$i]['NamedBy'] = $entries[$i]['NamedBy']
             $rowCount++
+        }
+        $likely = Find-LikelyChange -Changes (Get-TaskChangeList -Occurrences $Run['SpanOccurrences'] -HostClock $Run['HostClock']) `
+            -Occurrences $Run['SpanOccurrences'] -BesideSeconds $besideSeconds -HostClock $Run['HostClock']
+        foreach ($row in $rows) {
+            if ($likely.Contains($row['Records'][0]['Id'])) { $row['NamedBy'] = @{ Record = $row['Records'][0]; Field = 'UserName'; Likely = $LikelyChangeNotes['Change'] } }
         }
     }
     $Run.NotSettled['a task''s creation or last change'] = $notToldCount

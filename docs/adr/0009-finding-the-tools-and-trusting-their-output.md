@@ -310,6 +310,27 @@ time on provenance alone.
   values are read and kept; no row is made from the policies or from Paint's
   list, and the overview counts them as `not made into rows by this build`
   (added 2026-12-31).
+- **USB storage and autostart entries.** The same batch file asks for the keys
+  of USB devices and disks, of the disks Windows takes for SCSI ones, of
+  volumes and their drive letters, and for those that start a program at a
+  logon or a start of Windows: the Run keys and their like, the switches of
+  Task Manager, Winlogon, Active Setup, a user's Load and Run, logon scripts
+  and Group Policy's scripts. Every one is read with plugins disabled. RECmd's
+  plugins for USB, USBSTOR and SCSI give a device's four times but not its
+  capabilities or container ID, and the one for MountedDevices gives text in
+  place of the bytes. The four times are values of eight bytes, which RECmd is
+  told to write as times; in the project's test on the SYSTEM hives of ten
+  collections each time its plugins gave was the same there, to the last
+  decimal (ADR 0010). Only the four properties whose meaning the knowledge
+  base holds are asked for, and that is of Windows 10 and 11: Windows 7 keeps
+  them in another form, which is not read. What the keys hold is inferred, in
+  the main (the knowledge base). Of a key of MountPoints2 the last write is
+  what dates it, so both readings of a dirty hive are kept where it alone
+  differs. In a Startup folder a shortcut is read by LECmd, as anywhere else;
+  of any other file there the name, the place and the times are taken from the
+  collection, and no tool is given it. What is about USB disks makes rows (ADR 0012),
+  and the values and files of autostart entries have an output of their own (ADR
+  0011; both added 2027-01-02).
 - **Hives and their transaction logs.** Each hive is read with its
   logs applied where they are in the input. RECmd's own lines show
   which hives it found holding changes not yet written into them and

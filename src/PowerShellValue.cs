@@ -58,6 +58,11 @@ namespace Noctuary.Helpers {
             return (long)LanguagePrimitives.ConvertTo(Unwrap(value), typeof(long), CultureInfo.InvariantCulture);
         }
 
+        // A number with a fraction, 0.1 as just that.
+        public static decimal ReadDecimal(object value) {
+            return (decimal)LanguagePrimitives.ConvertTo(Unwrap(value), typeof(decimal), CultureInfo.InvariantCulture);
+        }
+
         public static bool ReadFlag(object value) { return LanguagePrimitives.IsTrue(Unwrap(value)); }
 
         // -ceq of two texts. It passes over characters with no weight, a NUL and
