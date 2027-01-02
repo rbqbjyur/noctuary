@@ -140,6 +140,27 @@ reach.
   takes a record of `Windows.old`, whose release is not read (added
   2027-01-01). The rule on an anonymous network logon with no address, which
   holds on some releases too, takes none either (added 2027-01-01).
+- Windows starts many of its services each time it starts, and the record of
+  such a start names nobody either. It is dropped on Windows Server 2022 and
+  2012 R2 where it is the service's first in the log since Windows started
+  (event 12 of Kernel-General), at most 300 s after that. The service must be
+  one that clean installs of the release start automatically, and the host's
+  hive must have it so: the start type, `ImagePath` and `ServiceDll`. Any later
+  start stays, and so does the first start of a service set otherwise, such
+  as Defender's on a host where somebody changed its start type. The order
+  within a log is that of the record numbers, and the seconds are counted with
+  the steps of the clock taken out (ADR 0001) (added 2027-01-01).
+- Windows Update and BITS stop by themselves once they have had nothing to do
+  for a while. On Windows Server 2022 a stop is dropped where the service had
+  run 595 to 660 s (`wuauserv`) or 115 to 125 s (BITS), in the same log with no
+  start of Windows between, and the log has a later start of it. A stop after
+  any other time stays: it can be an intruder's, and so does the last one, after
+  which the service may have been kept from running. That the service ends
+  itself after such a time is inferred from the runs of one used host, which
+  the row's caveat says (added 2027-01-01).
+- Both rules ask more of the hive than the others do: with no SYSTEM hive that
+  tells, they drop nothing, since neither the list nor the time alone says how
+  this host has the service set (added 2027-01-01).
 - A rule can rest on records that are no events. A start or a run that
   Prefetch and BAM alone show, of a program Windows itself starts as a
   matter of course, is dropped by the program's path: a listed program
@@ -293,11 +314,12 @@ reach.
   stated number of seconds, is gone, and no rule asks for a record of the same
   account now: the credentials a logon was asked for with, and a new or
   deleted local account's place in the group None, stand on the row of the act
-  they are part of (ADR 0012; amended 2026-12-27). Four more are each of one
+  they are part of (ADR 0012; amended 2026-12-27). These are each of one
   sort of rule: the program's place in the host's own Windows folder; the
-  service's file in the SYSTEM hive, the one Windows sets for it; a
-  scheduled task and action of a clean install, with what the input shows of
-  the task before the run (added 2026-12-28); and the start of the same
+  service's file in the SYSTEM hive, the one Windows sets for it, and with it
+  the service's first start since Windows started, or a run of its usual length
+  (these two added 2027-01-01); a scheduled task and action of a clean install,
+  with what the input shows of the task before the run (added 2026-12-28); and the start of the same
   PowerShell engine, dropped by a rule, without which its stop stays (added
   2026-12-31). A context is looked for among
   all records of the input, those outside the date window too, which give the

@@ -761,6 +761,14 @@ repeat on most rows and give the analyst nothing to act on.
   where its time puts it. The alternatives were the end in Details alone, as
   before, which shows nothing at the place where the action ended, and two rows
   that each stand for themselves, which would count, rate and match an action twice.
+- **A service's stop shows when the service had started** (added 2027-01-01).
+  Its start and its stop (System 7036) are two acts, often of two causes, and
+  keep a row each. The stop's row has the time of the start it ended, `Started`
+  in Details, and the start's record among its `Records`, as
+  `cross-referenced`; no sign, account or host is taken from it. The two are
+  tied within one log by the service's key name and the order of the record
+  numbers: the service's record before the stop must be a start, and no start
+  of Windows may lie between. Otherwise the row says nothing of a start.
 - **Row values** are taken once from a row's records, each value kept
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from

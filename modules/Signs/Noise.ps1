@@ -77,6 +77,11 @@ function Get-NoiseContextText {
     param([hashtable]$Counts, [string]$Rule)
     if ($Counts['Needs'] -ceq 'its place in the Windows folder') { return 'kept, with another record on the row or not known to be in the host''s own Windows folder: ' }
     if ($Counts['Needs'] -ceq 'a task of a clean install') { return 'kept, no such task and action on the host''s release, somebody asked for the run to be stopped, the last the input shows of the task before the run its creation or a change by an account not Windows'' own, or whether a change of the task came before the run not told: ' }
+    if ($Counts['Needs'] -cin 'its first start after a start of Windows', 'its usual run') {
+        if ([string]$Counts['NotChecked'] -cne '') { return 'kept, how the SYSTEM hive has the service set is not known: ' }
+        if ($Counts['Needs'] -ceq 'its usual run') { return 'kept, not stopped after its usual run, not shown to have started again, or not set in the SYSTEM hive as Windows sets it: ' }
+        return 'kept, not the first start soon after Windows started, or not set in the SYSTEM hive as a clean install sets it: '
+    }
     if (@($Counts['ServicesKept'] | Where-Object { $null -ne $_ }).Count -eq 0) { return 'kept, what ' + $Rule + ' asks of other records not met: ' }
     return 'kept, no key of the service in the SYSTEM hive or another file than Windows sets for it (' + ($Counts['ServicesKept'] -join ', ') + '): '
 }
@@ -145,7 +150,7 @@ function Invoke-NoiseRule {
     if ($null -eq $progressCounts) { $progressCounts = [long[]]@(0, 0) }
     # What each rule asks beyond its record's own values, by its name.
     $needs = $CompiledHelperTypes['NoiseNeeds']::Read($NoiseContext, $hostRules, $previousRules, $Run['RecordsByKind'], $reading['Evaluator'],
-        $facts['ServicesAsSet'], $windowsPlaces, $driveCaveats, $tasksByInstallation, $TaskChangeVia, $stop)
+        $facts['ServicesAsSet'], $facts['AutomaticServicesAsSet'], $UsualServiceRuns, $windowsPlaces, $driveCaveats, $tasksByInstallation, $TaskChangeVia, $stop)
 
     $Run.NoiseCounts = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $rules = [System.Collections.Generic.List[object]]::new()
@@ -188,9 +193,9 @@ function Invoke-NoiseRule {
     foreach ($name in $needs.Keys) {
         $ofRule = $needs[$name]
         $Run.NoiseCounts[$name]['Needs'] = $ofRule[0].Needs
-        if ($ofRule[0].Needs -cne 'the service''s own file') { continue }
+        if ($ofRule[0].Needs -cnotin 'the service''s own file', 'its first start after a start of Windows', 'its usual run') { continue }
         if ($null -eq $facts['ServicesAsSet']) { $Run.NoiseCounts[$name]['NotChecked'] = [string]$facts['ServicesReason'] }
-        else { $Run.NoiseCounts[$name]['ServicesKept'] = [string[]]@($ofRule | ForEach-Object { $_.NotAsSet } | Sort-Object -Unique) }
+        elseif ($ofRule[0].Needs -ceq 'the service''s own file') { $Run.NoiseCounts[$name]['ServicesKept'] = [string[]]@($ofRule | ForEach-Object { $_.NotAsSet } | Sort-Object -Unique) }
     }
 
     $outputs = [string[]]@(foreach ($output in $Run['EventLogOutputs']) { $output['OutputFile'] })

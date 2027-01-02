@@ -12460,6 +12460,67 @@ $NoiseRules = @(
        Words = 'an instance of 1 per-user service that starts automatically but delayed, by its key name (the name, _ and hexadecimal digits), running at most 180 s after a logon that opened a session (Winlogon 7001)'
        Caveat = 'that such a start is ordinary is inferred by the knowledge base; the record names nobody: a start that a person, a tool or an intruder asked for within those three minutes looks the same; the two are told to belong together by their times alone, so the session can be another user''s; a service that somebody gave a name of this form looks the same too'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'first start of a Windows service after a start of Windows'; Kinds = @('System 7036'); Roles = @(); Releases = @('Windows Server 2012 R2', 'Windows Server 2022')
+       Actions = @('service started')
+       Clauses = @(
+           , @(@{ Field = 'Binary'; Test = 'equals'; Values = @('42-00-46-00-45-00-2F-00-34-00-00-00',
+               '42-00-72-00-6F-00-6B-00-65-00-72-00-49-00-6E-00-66-00-72-00-61-00-73-00-74-00-72-00-75-00-63-00-74-00-75-00-72-00-65-00-2F-00-34-00-00-00',
+               '43-00-44-00-50-00-53-00-76-00-63-00-2F-00-34-00-00-00',
+               '43-00-6F-00-72-00-65-00-4D-00-65-00-73-00-73-00-61-00-67-00-69-00-6E-00-67-00-52-00-65-00-67-00-69-00-73-00-74-00-72-00-61-00-72-00-2F-00-34-00-00-00',
+               '43-00-72-00-79-00-70-00-74-00-53-00-76-00-63-00-2F-00-34-00-00-00',
+               '44-00-63-00-6F-00-6D-00-4C-00-61-00-75-00-6E-00-63-00-68-00-2F-00-34-00-00-00',
+               '44-00-68-00-63-00-70-00-2F-00-34-00-00-00',
+               '44-00-69-00-61-00-67-00-54-00-72-00-61-00-63-00-6B-00-2F-00-34-00-00-00',
+               '44-00-69-00-73-00-70-00-42-00-72-00-6F-00-6B-00-65-00-72-00-44-00-65-00-73-00-6B-00-74-00-6F-00-70-00-53-00-76-00-63-00-2F-00-34-00-00-00',
+               '44-00-6E-00-73-00-63-00-61-00-63-00-68-00-65-00-2F-00-34-00-00-00',
+               '44-00-50-00-53-00-2F-00-34-00-00-00',
+               '45-00-76-00-65-00-6E-00-74-00-4C-00-6F-00-67-00-2F-00-34-00-00-00',
+               '45-00-76-00-65-00-6E-00-74-00-53-00-79-00-73-00-74-00-65-00-6D-00-2F-00-34-00-00-00',
+               '46-00-6F-00-6E-00-74-00-43-00-61-00-63-00-68-00-65-00-2F-00-34-00-00-00',
+               '67-00-70-00-73-00-76-00-63-00-2F-00-34-00-00-00',
+               '69-00-70-00-68-00-6C-00-70-00-73-00-76-00-63-00-2F-00-34-00-00-00',
+               '4C-00-61-00-6E-00-6D-00-61-00-6E-00-53-00-65-00-72-00-76-00-65-00-72-00-2F-00-34-00-00-00',
+               '4C-00-61-00-6E-00-6D-00-61-00-6E-00-57-00-6F-00-72-00-6B-00-73-00-74-00-61-00-74-00-69-00-6F-00-6E-00-2F-00-34-00-00-00',
+               '6C-00-6D-00-68-00-6F-00-73-00-74-00-73-00-2F-00-34-00-00-00', '4C-00-53-00-4D-00-2F-00-34-00-00-00',
+               '4D-00-70-00-73-00-53-00-76-00-63-00-2F-00-34-00-00-00',
+               '4D-00-53-00-44-00-54-00-43-00-2F-00-34-00-00-00',
+               '4E-00-6C-00-61-00-53-00-76-00-63-00-2F-00-34-00-00-00', '6E-00-73-00-69-00-2F-00-34-00-00-00',
+               '50-00-6F-00-77-00-65-00-72-00-2F-00-34-00-00-00',
+               '50-00-72-00-6F-00-66-00-53-00-76-00-63-00-2F-00-34-00-00-00',
+               '52-00-65-00-6D-00-6F-00-74-00-65-00-52-00-65-00-67-00-69-00-73-00-74-00-72-00-79-00-2F-00-34-00-00-00',
+               '52-00-70-00-63-00-45-00-70-00-74-00-4D-00-61-00-70-00-70-00-65-00-72-00-2F-00-34-00-00-00',
+               '52-00-70-00-63-00-53-00-73-00-2F-00-34-00-00-00', '53-00-61-00-6D-00-53-00-73-00-2F-00-34-00-00-00',
+               '53-00-63-00-68-00-65-00-64-00-75-00-6C-00-65-00-2F-00-34-00-00-00',
+               '53-00-45-00-4E-00-53-00-2F-00-34-00-00-00',
+               '53-00-68-00-65-00-6C-00-6C-00-48-00-57-00-44-00-65-00-74-00-65-00-63-00-74-00-69-00-6F-00-6E-00-2F-00-34-00-00-00',
+               '53-00-70-00-6F-00-6F-00-6C-00-65-00-72-00-2F-00-34-00-00-00',
+               '53-00-74-00-6F-00-72-00-53-00-76-00-63-00-2F-00-34-00-00-00',
+               '53-00-79-00-73-00-4D-00-61-00-69-00-6E-00-2F-00-34-00-00-00',
+               '53-00-79-00-73-00-74-00-65-00-6D-00-45-00-76-00-65-00-6E-00-74-00-73-00-42-00-72-00-6F-00-6B-00-65-00-72-00-2F-00-34-00-00-00',
+               '54-00-68-00-65-00-6D-00-65-00-73-00-2F-00-34-00-00-00',
+               '54-00-72-00-6B-00-57-00-6B-00-73-00-2F-00-34-00-00-00',
+               '55-00-41-00-4C-00-53-00-56-00-43-00-2F-00-34-00-00-00',
+               '55-00-73-00-65-00-72-00-4D-00-61-00-6E-00-61-00-67-00-65-00-72-00-2F-00-34-00-00-00',
+               '55-00-73-00-6F-00-53-00-76-00-63-00-2F-00-34-00-00-00',
+               '57-00-33-00-32-00-54-00-69-00-6D-00-65-00-2F-00-34-00-00-00',
+               '57-00-63-00-6D-00-73-00-76-00-63-00-2F-00-34-00-00-00',
+               '57-00-69-00-6E-00-44-00-65-00-66-00-65-00-6E-00-64-00-2F-00-34-00-00-00',
+               '57-00-69-00-6E-00-6D-00-67-00-6D-00-74-00-2F-00-34-00-00-00',
+               '57-00-69-00-6E-00-52-00-4D-00-2F-00-34-00-00-00',
+               '57-00-70-00-6E-00-53-00-65-00-72-00-76-00-69-00-63-00-65-00-2F-00-34-00-00-00',
+               '6D-00-70-00-73-00-73-00-76-00-63-00-2F-00-34-00-00-00') }))
+       Words = 'one of 48 of Windows'' own services by its key name, its first start since Windows started and at most 300 s after that (Kernel-General 12), which the SYSTEM hive has starting automatically with the files that clean installs of the release have; a later start stays, as does one of any service not listed or set otherwise'
+       Caveat = 'that such a start is ordinary is inferred by the knowledge base; the record names nobody: a start that a person, a tool or an intruder asked for in those five minutes, before Windows had made it, looks the same; the hive tells how the service was set when it was collected, not at the start, nor whether the file was replaced'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'stop of Windows Update or BITS after its usual run'; Kinds = @('System 7036'); Roles = @(); Releases = @('Windows Server 2022')
+       Actions = @('service stopped')
+       Clauses = @(
+           , @(@{ Field = 'Binary'; Test = 'equals'; Values = @(
+               '77-00-75-00-61-00-75-00-73-00-65-00-72-00-76-00-2F-00-31-00-00-00',
+               '42-00-49-00-54-00-53-00-2F-00-31-00-00-00') }))
+       Words = 'wuauserv stopped 595 to 660 s after its start, or BITS 115 to 125 s, by its key name, in the same log with no start of Windows between, and started again later; the SYSTEM hive has Windows'' own files for it; a stop after any other time stays'
+       Caveat = 'that the service ends itself after such a time, as the runs on one used host have it, is inferred by the knowledge base; the record names nobody: a stop that a person, a tool or an intruder asked for within those seconds looks the same, and who started the run is not told; the hive tells how the service was set when it was collected, not at the stop'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'start of one of Windows'' own WMI providers'; Kinds = @('WMI-Activity 5857'); Roles = @(); Releases = @()
        Actions = @('WMI provider started', 'listed Windows WMI provider started')
        Clauses = @(
@@ -12689,6 +12750,18 @@ $NoiseRules = @(
 #   'the service's own file'   the service that the bytes in Field name runs the
 #                       file Windows sets for it, by the host's SYSTEM hive
 #                       ($ServiceFiles); with no hive that tells, met by all
+#   'its first start after a start of Windows'   the service that the bytes in
+#                       Field name has, in the same log, no earlier start since
+#                       the last Kernel-General 12, at most SecondsBefore
+#                       before; and the host's SYSTEM hive has it automatic,
+#                       with the files of $AutomaticServices on its release; met
+#                       by none with no hive that tells, nor of Windows.old
+#   'its usual run'     the service in Field started, in the same log and the
+#                       same start of Windows, as long before as
+#                       $UsualServiceRuns says; the log has a later start of it;
+#                       and it runs the file Windows sets for it, by the host's
+#                       SYSTEM hive ($ServiceFiles); met by none with no hive
+#                       that tells, nor of Windows.old
 #   'its place in the Windows folder'   the path in Field is one that the
 #                       rule's clause names, below the Windows folder of the
 #                       record's own installation and on that folder's volume,
@@ -12769,6 +12842,16 @@ $NoiseContext = @(
        Needs = 'a record beside'; Field = ''; RecordKind = 'Winlogon 7001'; RecordField = ''
        Clauses = @()
        SecondsBefore = 180; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'first start of a Windows service after a start of Windows'
+       Needs = 'its first start after a start of Windows'; Field = 'Binary'; RecordKind = ''; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 300; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'stop of Windows Update or BITS after its usual run'
+       Needs = 'its usual run'; Field = 'Binary'; RecordKind = ''; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Rule = 'stop of a PowerShell engine that Windows'' compatibility appraiser started'
        Needs = 'a dropped start of its engine'; Field = 'RunspaceId'; RecordKind = 'Windows PowerShell 400'; RecordField = 'RunspaceId'
@@ -13188,6 +13271,438 @@ $ServiceFiles = @(
        ParametersDll = '%systemroot%\system32\wuauserv.dll'; KeyDll = ''
        Releases = @('Windows 11 22H2')
        Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+)
+
+# $AutomaticServices: the files of each service that clean installs of Windows
+# Server start automatically, for the noise rule on a service's first start
+# after a start of Windows, on the releases that rule holds on. Two rows of one
+# service can name one release: an install has one of the two.
+#   Service       - its key below Services
+#   ImagePath     - as $ServiceFiles'
+#   ServiceDll    - below its Parameters, on its own key, or the same on both;
+#                   '': none
+#   Releases      - those whose clean installs have these values
+$AutomaticServices = @(
+    @{ Service = 'BFE'
+       ImagePath = '%systemroot%\system32\svchost.exe -k LocalServiceNoNetwork'
+       ServiceDll = '%SystemRoot%\System32\bfe.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'BFE'
+       ImagePath = '%systemroot%\system32\svchost.exe -k LocalServiceNoNetworkFirewall -p'
+       ServiceDll = '%SystemRoot%\System32\bfe.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'BrokerInfrastructure'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k DcomLaunch'
+       ServiceDll = '%SystemRoot%\System32\bisrv.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'BrokerInfrastructure'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k DcomLaunch -p'
+       ServiceDll = '%SystemRoot%\System32\psmsrv.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'CDPSvc'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalService -p'
+       ServiceDll = '%SystemRoot%\System32\CDPSvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'CoreMessagingRegistrar'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalServiceNoNetwork -p'
+       ServiceDll = '%SystemRoot%\system32\coremessaging.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'CryptSvc'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k NetworkService'
+       ServiceDll = '%SystemRoot%\system32\cryptsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'CryptSvc'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k NetworkService -p'
+       ServiceDll = '%SystemRoot%\system32\cryptsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'DcomLaunch'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k DcomLaunch'
+       ServiceDll = '%SystemRoot%\system32\rpcss.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'DcomLaunch'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k DcomLaunch -p'
+       ServiceDll = '%SystemRoot%\system32\rpcss.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Dhcp'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalServiceNetworkRestricted'
+       ServiceDll = '%SystemRoot%\system32\dhcpcore.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Dhcp'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalServiceNetworkRestricted -p'
+       ServiceDll = '%SystemRoot%\system32\dhcpcore.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'DiagTrack'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k utcsvc -p'
+       ServiceDll = '%SystemRoot%\system32\diagtrack.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'DispBrokerDesktopSvc'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalService -p'
+       ServiceDll = '%SystemRoot%\System32\DispBroker.Desktop.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Dnscache'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k NetworkService'
+       ServiceDll = '%SystemRoot%\System32\dnsrslvr.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Dnscache'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k NetworkService -p'
+       ServiceDll = '%SystemRoot%\System32\dnsrslvr.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'DPS'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k LocalServiceNoNetwork'
+       ServiceDll = '%SystemRoot%\system32\dps.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'DPS'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k LocalServiceNoNetwork -p'
+       ServiceDll = '%SystemRoot%\system32\dps.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'EventLog'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k LocalServiceNetworkRestricted'
+       ServiceDll = '%SystemRoot%\System32\wevtsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'EventLog'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k LocalServiceNetworkRestricted -p'
+       ServiceDll = '%SystemRoot%\System32\wevtsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'EventSystem'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalService'
+       ServiceDll = '%systemroot%\system32\es.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'EventSystem'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalService -p'
+       ServiceDll = '%systemroot%\system32\es.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'FontCache'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalService'
+       ServiceDll = '%SystemRoot%\system32\FntCache.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'FontCache'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalService -p'
+       ServiceDll = '%SystemRoot%\system32\FntCache.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'gpsvc'
+       ImagePath = '%systemroot%\system32\svchost.exe -k netsvcs'
+       ServiceDll = '%SystemRoot%\System32\gpsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'gpsvc'
+       ImagePath = '%systemroot%\system32\svchost.exe -k netsvcs -p'
+       ServiceDll = '%SystemRoot%\System32\gpsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'iphlpsvc'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k NetSvcs'
+       ServiceDll = '%SystemRoot%\System32\iphlpsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'iphlpsvc'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k NetSvcs -p'
+       ServiceDll = '%SystemRoot%\System32\iphlpsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'LanmanServer'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k netsvcs'
+       ServiceDll = '%SystemRoot%\system32\srvsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'LanmanServer'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k smbsvcs'
+       ServiceDll = '%SystemRoot%\system32\srvsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'LanmanWorkstation'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k NetworkService'
+       ServiceDll = '%SystemRoot%\System32\wkssvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'LanmanWorkstation'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k NetworkService -p'
+       ServiceDll = '%SystemRoot%\System32\wkssvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'lmhosts'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalServiceNetworkRestricted'
+       ServiceDll = '%SystemRoot%\System32\lmhsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'LSM'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k DcomLaunch'
+       ServiceDll = '%SystemRoot%\System32\lsm.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'LSM'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k DcomLaunch -p'
+       ServiceDll = '%SystemRoot%\System32\lsm.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'MpsSvc'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalServiceNoNetwork'
+       ServiceDll = '%SystemRoot%\system32\mpssvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'MpsSvc'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalServiceNoNetworkFirewall -p'
+       ServiceDll = '%SystemRoot%\system32\mpssvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'MSDTC'
+       ImagePath = '%SystemRoot%\System32\msdtc.exe'
+       ServiceDll = ''
+       Releases = @('Windows Server 2012 R2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'NlaSvc'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k NetworkService'
+       ServiceDll = '%SystemRoot%\System32\nlasvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'NlaSvc'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k NetworkService -p'
+       ServiceDll = '%SystemRoot%\System32\nlasvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'nsi'
+       ImagePath = '%systemroot%\system32\svchost.exe -k LocalService'
+       ServiceDll = '%systemroot%\system32\nsisvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'nsi'
+       ImagePath = '%systemroot%\system32\svchost.exe -k LocalService -p'
+       ServiceDll = '%systemroot%\system32\nsisvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Power'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k DcomLaunch'
+       ServiceDll = '%SystemRoot%\system32\umpo.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Power'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k DcomLaunch -p'
+       ServiceDll = '%SystemRoot%\system32\umpo.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'ProfSvc'
+       ImagePath = '%systemroot%\system32\svchost.exe -k netsvcs'
+       ServiceDll = '%systemroot%\system32\profsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'ProfSvc'
+       ImagePath = '%systemroot%\system32\svchost.exe -k netsvcs -p'
+       ServiceDll = '%systemroot%\system32\profsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'RemoteRegistry'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k localService'
+       ServiceDll = '%SystemRoot%\system32\regsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'RemoteRegistry'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k localService -p'
+       ServiceDll = '%SystemRoot%\system32\regsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'RpcEptMapper'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k RPCSS'
+       ServiceDll = '%SystemRoot%\System32\RpcEpMap.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'RpcEptMapper'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k RPCSS -p'
+       ServiceDll = '%SystemRoot%\System32\RpcEpMap.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'RpcSs'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k rpcss'
+       ServiceDll = '%SystemRoot%\system32\rpcss.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'RpcSs'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k rpcss -p'
+       ServiceDll = '%SystemRoot%\system32\rpcss.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'SamSs'
+       ImagePath = '%SystemRoot%\system32\lsass.exe'
+       ServiceDll = ''
+       Releases = @('Windows Server 2012 R2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Schedule'
+       ImagePath = '%systemroot%\system32\svchost.exe -k netsvcs'
+       ServiceDll = '%systemroot%\system32\schedsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Schedule'
+       ImagePath = '%systemroot%\system32\svchost.exe -k netsvcs -p'
+       ServiceDll = '%systemroot%\system32\schedsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'SENS'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k netsvcs'
+       ServiceDll = '%SystemRoot%\System32\sens.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'SENS'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k netsvcs -p'
+       ServiceDll = '%SystemRoot%\System32\sens.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'ShellHWDetection'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k netsvcs'
+       ServiceDll = '%SystemRoot%\System32\shsvcs.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'ShellHWDetection'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k netsvcs -p'
+       ServiceDll = '%SystemRoot%\System32\shsvcs.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Spooler'
+       ImagePath = '%SystemRoot%\System32\spoolsv.exe'
+       ServiceDll = ''
+       Releases = @('Windows Server 2012 R2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'StorSvc'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k LocalSystemNetworkRestricted -p'
+       ServiceDll = '%SystemRoot%\system32\storsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'SysMain'
+       ImagePath = '%systemroot%\system32\svchost.exe -k LocalSystemNetworkRestricted -p'
+       ServiceDll = '%systemroot%\system32\sysmain.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'SystemEventsBroker'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k DcomLaunch'
+       ServiceDll = '%SystemRoot%\System32\SystemEventsBrokerServer.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'SystemEventsBroker'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k DcomLaunch -p'
+       ServiceDll = '%SystemRoot%\System32\SystemEventsBrokerServer.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Themes'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k netsvcs'
+       ServiceDll = '%SystemRoot%\system32\themeservice.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Themes'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k netsvcs -p'
+       ServiceDll = '%SystemRoot%\system32\themeservice.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'TrkWks'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k LocalSystemNetworkRestricted'
+       ServiceDll = '%SystemRoot%\System32\trkwks.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'TrkWks'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k LocalSystemNetworkRestricted -p'
+       ServiceDll = '%SystemRoot%\System32\trkwks.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'UALSVC'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalSystemNetworkRestricted'
+       ServiceDll = '%SystemRoot%\System32\ualsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'UALSVC'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalSystemNetworkRestricted -p'
+       ServiceDll = '%SystemRoot%\System32\ualsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'UserManager'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k netsvcs -p'
+       ServiceDll = '%SystemRoot%\System32\usermgr.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'UsoSvc'
+       ImagePath = '%systemroot%\system32\svchost.exe -k netsvcs -p'
+       ServiceDll = '%systemroot%\system32\usosvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'W32Time'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalService'
+       ServiceDll = '%systemroot%\system32\w32time.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Wcmsvc'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalServiceNetworkRestricted'
+       ServiceDll = '%SystemRoot%\System32\wcmsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Wcmsvc'
+       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalServiceNetworkRestricted -p'
+       ServiceDll = '%SystemRoot%\System32\wcmsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'WinDefend'
+       ImagePath = '"%ProgramFiles%\Windows Defender\MsMpEng.exe"'
+       ServiceDll = ''
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'WinDefend'
+       ImagePath = '"C:\ProgramData\Microsoft\Windows Defender\Platform\<version>\MsMpEng.exe"'
+       ServiceDll = ''
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Winmgmt'
+       ImagePath = '%systemroot%\system32\svchost.exe -k netsvcs'
+       ServiceDll = '%SystemRoot%\system32\wbem\WMIsvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'Winmgmt'
+       ImagePath = '%systemroot%\system32\svchost.exe -k netsvcs -p'
+       ServiceDll = '%SystemRoot%\system32\wbem\WMIsvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'WinRM'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k NetworkService'
+       ServiceDll = '%SystemRoot%\system32\WsmSvc.dll'
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'WinRM'
+       ImagePath = '%SystemRoot%\System32\svchost.exe -k NetworkService -p'
+       ServiceDll = '%SystemRoot%\system32\WsmSvc.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'WpnService'
+       ImagePath = '%systemroot%\system32\svchost.exe -k netsvcs -p'
+       ServiceDll = '%SystemRoot%\system32\WpnService.dll'
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+)
+
+# $UsualServiceRuns: how long a service runs before it ends by itself, for the
+# noise rule on such a stop.
+#   Service         - its key below Services
+#   ShortestSeconds - from the 7036 of its start to that of its stop, at least
+#   LongestSeconds  - and at most
+$UsualServiceRuns = @(
+    @{ Service = 'wuauserv'; ShortestSeconds = 595; LongestSeconds = 660; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Service = 'BITS'; ShortestSeconds = 115; LongestSeconds = 125; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
 )
 
 # $CleanInstallTasks: the scheduled tasks clean installs of Windows have whose

@@ -13,15 +13,17 @@ namespace Noctuary.Helpers {
     public static class NoiseNeeds {
         // context: $NoiseContext. rules, previousRules: Get-HostNoiseRule's for the
         // host's Windows folder and for that of Windows.old, null with no file of
-        // one. recordsByKind: $Run's. servicesAsSet: ServiceFile's. windowsPlaces,
+        // one. recordsByKind: $Run's. servicesAsSet, automaticServicesAsSet:
+        // $Run.HostFacts'. usualRuns: $UsualServiceRuns. windowsPlaces,
         // driveCaveats: WindowsFolderPlace's. cleanInstallTasks, taskChangeVia:
         // CleanInstallTask's.
         public static Dictionary<string, List<NoiseNeed>> Read(IList context, IList rules, IList previousRules, IDictionary recordsByKind, ClauseEvaluator evaluator,
-                object servicesAsSet, IDictionary windowsPlaces, IDictionary driveCaveats,
+                object servicesAsSet, object automaticServicesAsSet, IList usualRuns, IDictionary windowsPlaces, IDictionary driveCaveats,
                 IDictionary cleanInstallTasks, string taskChangeVia, CancellationToken stop) {
             Dictionary<string, IDictionary> ruleOf = ByName(rules);
             Dictionary<string, IDictionary> previousRuleOf = previousRules == null ? ruleOf : ByName(previousRules);
             RecordsOfKinds records = new RecordsOfKinds(recordsByKind, evaluator, stop);
+            ServiceStates states = new ServiceStates(recordsByKind, stop);
             Dictionary<string, List<NoiseNeed>> needs = new Dictionary<string, List<NoiseNeed>>();
             foreach (object item in PowerShellValue.ReadList(context)) {
                 IDictionary row = (IDictionary)item;
@@ -33,6 +35,8 @@ namespace Noctuary.Helpers {
                     case "a dropped logon": need = new DroppedLogon(row); break;
                     case "a dropped start of its engine": need = new DroppedEngineStart(row, records); break;
                     case "the service's own file": need = new ServiceFile(row, servicesAsSet); break;
+                    case "its first start after a start of Windows": need = new FirstServiceStart(row, automaticServicesAsSet, states); break;
+                    case "its usual run": need = new UsualServiceRun(row, usualRuns, servicesAsSet, states); break;
                     case "its place in the Windows folder": need = new WindowsFolderPlace(row, ruleOf[name], windowsPlaces, driveCaveats); break;
                     case "a task of a clean install": need = new CleanInstallTask(row, cleanInstallTasks, taskChangeVia, evaluator); break;
                     default: throw new ArgumentException("a noise rule cannot ask for '" + PowerShellValue.ReadText(row["Needs"]) + "'");
