@@ -29,6 +29,7 @@ namespace Noctuary.Helpers {
         internal bool TakesNearest;   // Choice: of the records it holds for the nearest alone, else every one
         internal bool TakesLast;      // Choice: each right record goes with the last left one before it in its log, of its shared value where the rule has one, by record number, or with none
         internal long WindowTicks;    // below 0: no limit
+        internal long BeforeTicks = -1; // BeforeSeconds: how far the left may be before the right, the closer limit of that side alone; below 0: none, WindowTicks holds on both sides
         internal bool SameBoot;
         internal bool LeftLogReachesBack;
         internal bool MeasuredAsWritten; // RecordPairing.DistanceAsWritten
@@ -60,6 +61,7 @@ namespace Noctuary.Helpers {
                 TakesNearest = ReadText(row, "Choice") == "nearest",
                 TakesLast = ReadText(row, "Choice") == "last by record number",
                 WindowTicks = PowerShellValue.ReadNumber(row["WindowSeconds"]) * TimeSpan.TicksPerSecond,
+                BeforeTicks = row["BeforeSeconds"] == null ? -1 : (long)(PowerShellValue.ReadDecimal(row["BeforeSeconds"]) * TimeSpan.TicksPerSecond),
                 SameBoot = PowerShellValue.ReadFlag(row["SameBoot"]),
                 LeftLogReachesBack = PowerShellValue.ReadFlag(row["LeftLogReachesBack"]),
                 MeasuredAsWritten = PowerShellValue.ReadFlag(row["MeasuredAsWritten"]),

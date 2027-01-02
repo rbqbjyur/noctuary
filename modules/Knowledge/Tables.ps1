@@ -13,6 +13,8 @@
 #            no Fields)
 #   Fields - each field the table or each row must hold, and its type:
 #            'string', 'string-or-null', 'integer', 'integer-or-null',
+#            'number-or-left-out' (a whole number or a fraction, where the row
+#            has the field, which it need not; of a table of rows alone),
 #            'boolean', 'string-list' (an array of strings, @() too), 'string-table'
 #            (a hashtable of strings to strings, @{} too), 'clauses' (what
 #            a record's values must be: Get-TableRowProblem), or
@@ -247,7 +249,7 @@ $TableShapes = @{
             Compare = 'one of: equal, none, number, next number, account name, program path, address'
             Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every, last by record number'
             BeforeLeftField = 'string'; NotAcross = 'string'
-            WindowSeconds = 'integer'; SameBoot = 'boolean'; SameAccount = 'string-list'; AlsoEqual = 'string-list'
+            WindowSeconds = 'integer'; BeforeSeconds = 'number-or-left-out'; SameBoot = 'boolean'; SameAccount = 'string-list'; AlsoEqual = 'string-list'
             SoleCandidate = 'boolean'; LeftLogReachesBack = 'boolean'; MeasuredAsWritten = 'boolean'
             BothWays = 'boolean'; Candidate = 'boolean'
             ShownOn = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
@@ -1164,7 +1166,7 @@ function Get-TableRowProblem {
     $names = @($Fields.Keys | Sort-Object)
     $types = @(foreach ($name in $names) {
         if ($Fields[$name] -like 'one of: *') { 'one of' }
-        elseif ('string', 'string-or-null', 'integer', 'integer-or-null', 'boolean', 'string-list', 'string-table' -ccontains $Fields[$name]) { $Fields[$name] }
+        elseif ('string', 'string-or-null', 'integer', 'integer-or-null', 'number-or-left-out', 'boolean', 'string-list', 'string-table' -ccontains $Fields[$name]) { $Fields[$name] }
         elseif ($StatesConditions -and $Fields[$name] -ceq 'clauses') { 'clauses' }
         else { throw ('$TableShapes names a field type it does not define: ''{0}''' -f $Fields[$name]) }
     })
@@ -1185,6 +1187,7 @@ function Get-TableRowProblem {
         for ($i = 0; $i -lt $names.Count; $i++) {
             $value = $row[$names[$i]]
             if ($null -eq $value -and -not $row.ContainsKey($names[$i])) {
+                if ($types[$i] -ceq 'number-or-left-out') { continue }
                 'table {0} row {1} field {2}: missing' -f $TableName, $rowNumber, $names[$i]
                 continue
             }
@@ -1195,6 +1198,7 @@ function Get-TableRowProblem {
             elseif ($type -ceq 'string-or-null') { $right = $null -eq $value -or $value -is [string] }
             elseif ($type -ceq 'integer') { $right = $value -is [int] -or $value -is [long] }
             elseif ($type -ceq 'integer-or-null') { $right = $null -eq $value -or $value -is [int] -or $value -is [long] }
+            elseif ($type -ceq 'number-or-left-out') { $right = $value -is [double] -or $value -is [int] -or $value -is [long] }
             elseif ($type -ceq 'boolean') { $right = $value -is [bool] }
             elseif ($type -ceq 'string-table') { $right = Test-StringTable -Value $value }
             else {
@@ -1554,6 +1558,9 @@ function Test-TableReference {
                 }
             }
             if ($tableName -cne 'JoinRules') { continue }
+            if ($row.ContainsKey('BeforeSeconds') -and ($row['Order'] -cne 'any' -or $row['BeforeSeconds'] -lt 0 -or $row['BeforeSeconds'] -gt $row['WindowSeconds'])) {
+                $problems.Add(('{0} field BeforeSeconds: from 0 to WindowSeconds, with no order' -f $where))
+            }
             if ($row['MeasuredAsWritten'] -and ($row['Order'] -cne 'any' -or $row['BeforeLeftField'] -cne '' -or $row['NotAcross'] -cne '')) {
                 $problems.Add(('{0} field MeasuredAsWritten: goes with no order, BeforeLeftField or NotAcross' -f $where))
             }

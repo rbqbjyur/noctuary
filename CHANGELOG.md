@@ -574,6 +574,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   caveat that the clock was set back over their time.
 - In logs other than the System log, a time the clock was set back over by less than
   five minutes can now be settled by the order the log was written in.
+- A start no longer takes a launch of its program that was asked for more than 0.1 s
+  after it. It did up to 5 s after, and could then be put down to that launch's user
+  as `definitive`. The launch is now a row of its own, or goes to a start that
+  follows it within 5 s, as before.
 - Where the clock was set back over a launch asked for in the shell, its records in
   UserAssist and RecentApps and the start it asked for are one row. They were two or
   three, each launch's with the caveat that it may be the same action as another row,
