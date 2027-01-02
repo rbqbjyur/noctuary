@@ -555,9 +555,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Where Windows started with its clock ahead and the clock was then set back, a record
   of the boot could be taken for one from before the stop, hours early and in no known
   boot: its time was on the clock twice, once while Windows was not running. That time
-  is no longer considered. A Remote Desktop disconnect there now ends its user's active
-  window, where rows of the days after it named that user, and fewer rows have the
-  caveat that the clock was set back over their time.
+  is no longer considered for an event, a run in Prefetch or BAM, or, from two minutes
+  after the stop on, a use in SRUM; a registry key's or a file's time can lie there. A
+  Remote Desktop disconnect there now ends its user's active window, where rows of the
+  days after it named that user, and fewer rows have the caveat that the clock was set
+  back over their time.
 - In logs other than the System log, a time the clock was set back over by less than
   five minutes can now be settled by the order the log was written in.
 - Where the clock was set back over a launch asked for in the shell, its records in
