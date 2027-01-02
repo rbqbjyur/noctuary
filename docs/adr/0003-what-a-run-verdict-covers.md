@@ -126,7 +126,8 @@ cannot be filled says so. The rule itself is unchanged.
     transaction logs, which are not in the input: a part read (amended
     2026-12-12, ADR 0009); so is one that program runs come from, where
     one of its logs is missing, empty or not applied in full (added
-    2026-12-24, ADR 0009); so is a hive in which a plugin of RECmd's reports
+    2026-12-24, ADR 0009), and since 2027-01-02 SOFTWARE, which the
+    autostart entries come from; so is a hive in which a plugin of RECmd's reports
     that it could not read something (added 2026-12-31, ADR 0009); so is a
     SRUM database SrumECmd read without its transaction logs, or from a copy
     it repaired without them (added 2026-12-24, ADR 0009); and where a cut file is read, since the

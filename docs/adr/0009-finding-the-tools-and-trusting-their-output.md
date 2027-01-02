@@ -370,9 +370,10 @@ time on provenance alone.
 - **What a replay leaves out.** RECmd says that logs were applied also
   where one of the two is missing or gave no entry, and no line of its
   says that one is missing (the knowledge base, inferred). So for a dirty hive
-  that program runs, or what a user opened or chose, come from (SYSTEM and the
-  users' hives, those of packaged programs too since 2026-12-31, not SOFTWARE or
-  SECURITY) the analyser looks at the logs itself, and each of these is a part
+  that program runs, what a user opened or chose, or autostart entries come from
+  (SYSTEM and the users' hives, those of packaged programs too since 2026-12-31,
+  and SOFTWARE since 2027-01-02, for its autostart entries; not SECURITY) the
+  analyser looks at the logs itself, and each of these is a part
   read, processing WARN: a `.LOG1` or `.LOG2` that is not in the input or is
   empty; a log that gave no entry to apply; logs that hold an entry above the
   sequence number the replay ended at. One case is no part read (added

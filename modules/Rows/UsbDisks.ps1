@@ -14,6 +14,9 @@
 # below Enum), one disk an installation: another installation has keys and a log
 # of its own. A disk's keys are found in three steps, device, disk and volume:
 # Enum\USB, Enum\USBSTOR or Enum\SCSI, Enum\STORAGE\Volume.
+#
+# That the registry alone shows a connection or a removal is the project's own
+# reading: the knowledge base at this release's commit does not hold it (ADR 0012).
 
 # The facts of RECmd's batch file that are read here.
 $UsbDiskFacts = @('USB devices', 'USB disks', 'SCSI devices', 'storage volumes', 'device times', 'disk IDs', 'MountedDevices', 'portable devices', 'EMDMgmt', 'MountPoints2')

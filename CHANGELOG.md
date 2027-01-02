@@ -523,6 +523,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   profile or, by the user's SID, of ProgramData) is read with its transaction logs, for
   the dialogs' keys, Paint's list and Office's `File MRU` and `Place MRU`. The overview
   says where the input has none.
+- Processing is WARN for a dirty SOFTWARE hive too where one of its transaction logs is
+  missing or empty, gave no entry, or holds entries that were not applied: an autostart
+  entry can be in the logs alone. The test is the one for SYSTEM and the users' hives, its
+  exception for a log that the collector lists with 0 bytes included.
 - Processing is WARN for a hive in which a plugin of RECmd's could not read something. The
   line names the plugin and gives its error; everything else read from the hive stands.
 - The statement on a missing KAPE skip log is made only of a folder: a zip with none is
