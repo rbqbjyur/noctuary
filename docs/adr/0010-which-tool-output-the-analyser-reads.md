@@ -118,6 +118,24 @@ see.
   are held together line by line. A row with no line, a line with no row, a
   line of another value and a key not tested each fail processing (added
   2026-12-31).
+- **A registry value that holds a time as its bytes.** Where the batch file
+  says so of an entry, RECmd writes the eight bytes as a time,
+  `yyyy-MM-dd HH:mm:ss.fffffff` in invariant mode, in UTC and with all seven
+  decimals (the project's test, against the plugins' own ISO 8601 times of the
+  same values). The times of devices are read so. The text RECmd writes unasked
+  for the same values follows the machine's culture and has no fraction (added
+  2027-01-01).
+- **Events read by their IDs, and the record numbers the log holds.** EvtxECmd
+  is given the event IDs a run uses and writes no other record. What tells
+  which autostart entry a start was of is the record before it and the one after,
+  so a record left out between them has to be told from one that is gone. The
+  analyser counts the records in each log's own chunks to check what EvtxECmd
+  read (ADR 0009), and keeps with the log which numbers they have: a number the
+  log holds and the output lacks is of another event. In the project's test on
+  the eleven such logs of ten collections, 13 of 540 starts could not be told
+  from the filtered output alone; with the numbers all were, as with the log
+  written out whole, which took a process of its own for each log and ten times
+  the lines (added 2027-01-01).
 - **CSV read.** AppCompatCacheParser, RBCmd, AmcacheParser, SrumECmd,
   SumECmd and WxTCmd, which write no JSON. Each runs in .NET's
   invariant globalisation mode (ADR 0009), and where it takes a time

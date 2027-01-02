@@ -487,7 +487,7 @@ $TableShapes = @{
     FileRecordKinds = @{ Form = 'strings' }
     HeaderFields = @{
         Form   = 'rows'
-        Fields = @{ RecordKind = 'string'; Value = 'one of: Level, Keywords, Computer'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+        Fields = @{ RecordKind = 'string'; Value = 'one of: Level, Keywords, Computer, ThreadId'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
 
     # Stage 3: 3-evaluator/tests
@@ -965,8 +965,9 @@ function Read-HiveBatchFile {
 
 function ConvertFrom-HiveBatchText {
     # The entries in a batch file's text, a row each: HiveType, Fact, KeyPath,
-    # ValueName ($null where the entry has none), Recursive and ByPlugin,
-    # whether RECmd's plugin for the key reads it. Only the one
+    # ValueName ($null where the entry has none), Recursive, ByPlugin, whether
+    # RECmd's plugin for the key reads it, and AsTime, whether RECmd writes its
+    # bytes as a time. Only the one
     # form noctuary's own file is written in is read, as its comments say it,
     # and no other YAML: anything else throws. Pure.
     param([string]$Text)
@@ -976,7 +977,7 @@ function ConvertFrom-HiveBatchText {
     $quoted = "'(?<{0}>([^'\n]|'')*)'\n"
     $form = [regex]('\G    -\n        Description: ' + ($quoted -f 'fact') + "        HiveType: '(?<hive>[A-Za-z]+)'\n        Category: '\k<fact>'\n" +
         '        KeyPath: ' + ($quoted -f 'key') + '(        ValueName: ' + ($quoted -f 'value') + ')?' +
-        '        Recursive: (?<recursive>true|false)\n        DisablePlugin: (?<disabled>true|false)\n        IncludeBinary: true\n')
+        '        Recursive: (?<recursive>true|false)\n        DisablePlugin: (?<disabled>true|false)\n        IncludeBinary: true\n(?<time>        BinaryConvert: FILETIME\n)?')
     $number = 0
     $at = $head.Length
     while ($at -lt $withoutComments.Length) {
@@ -986,7 +987,8 @@ function ConvertFrom-HiveBatchText {
         $valueName = $null
         if ($entry.Groups['value'].Success) { $valueName = $entry.Groups['value'].Value.Replace("''", "'") }
         @{ HiveType = $entry.Groups['hive'].Value; Fact = $entry.Groups['fact'].Value.Replace("''", "'"); KeyPath = $entry.Groups['key'].Value.Replace("''", "'")
-            ValueName = $valueName; Recursive = $entry.Groups['recursive'].Value -ceq 'true'; ByPlugin = $entry.Groups['disabled'].Value -ceq 'false' }
+            ValueName = $valueName; Recursive = $entry.Groups['recursive'].Value -ceq 'true'; ByPlugin = $entry.Groups['disabled'].Value -ceq 'false'
+            AsTime = $entry.Groups['time'].Success }
         $at += $entry.Length
     }
 }

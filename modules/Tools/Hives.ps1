@@ -33,12 +33,18 @@ $HiveKinds = @(
 
 # The facts whose values are dated by their key's last write alone, so that two
 # readings of a hive with another last write hold two states of them.
-$KeyTimedFacts = @('RunMRU', 'RecentDocs', 'TypedPaths', 'WordWheelQuery', 'Reading Locations', 'Paint Recent File List')
+$KeyTimedFacts = @('RunMRU', 'RecentDocs', 'TypedPaths', 'WordWheelQuery', 'Reading Locations', 'Paint Recent File List', 'MountPoints2')
 
 # The facts whose values are read and kept, and make no row in this build: they
 # are counted as such (Add-RowlessValueCount). A fact goes from here to
 # $RecordUses once a reader makes rows of it.
-$FactsWithNoRow = @('recent items', 'Paint Recent File List')
+$FactsWithNoRow = @('recent items', 'Paint Recent File List') + @(
+    # Of USB storage.
+    'USB devices', 'USB disks', 'SCSI devices', 'storage volumes', 'device times', 'disk IDs', 'MountedDevices', 'portable devices', 'EMDMgmt', 'MountPoints2'
+) + @(
+    # Of autostart entries.
+    'Run keys', 'StartupApproved', 'Winlogon', 'Active Setup', 'Load and Run', 'logon script', 'policy scripts'
+)
 
 # A plugin's error line as the Warnings have it: the plugin, and what it says. It
 # caught the error and went on, so the rows it gave and those of the other entries

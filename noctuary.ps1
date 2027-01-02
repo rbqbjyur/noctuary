@@ -920,6 +920,7 @@ try {
 
     # The starts that the openings of files belong to
     Invoke-RunStep 'tying the openings to the starts' { Invoke-OpeningStart -Run $Run }
+    Invoke-RunStep 'tying the autostart entries to the starts' { Invoke-AutostartStart -Run $Run }
 
     # Last of the rows: every other one, of any time, has to be known.
     Invoke-RunStep 'finding the programs no row names' { Invoke-UnnamedProgram -Run $Run }
@@ -1002,6 +1003,7 @@ try {
     Invoke-RunStep 'writing the accounts output' { Invoke-AccountsOutput -Run $Run }
     Invoke-RunStep 'writing the programs output' { Invoke-ProgramsOutput -Run $Run }
     Invoke-RunStep 'writing the files output' { Invoke-FilesOutput -Run $Run }
+    Invoke-RunStep 'writing the autostart entries output' { Invoke-AutostartOutput -Run $Run }
 
     # The files of long values, as late as the grades allow
     Invoke-RunStep 'checking the value files' { Invoke-ValueFileCheck -Run $Run }

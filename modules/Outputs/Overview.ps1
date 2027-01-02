@@ -1607,14 +1607,17 @@ function Invoke-OverviewOutput {
             New-RunOutputFile -Run $Run -HostName $hostName -Output 'overview' -Form $form -Noise $false -Columns $OverviewColumns
         })
 
+    # A kind whose records are counted as not made into rows is neither among those
+    # a run reads for its rows nor one of which none was read.
+    $kindsOfRows = @($RecordKinds | Where-Object { $KindsWithNoRow -cnotcontains $_['Name'] })
     $searched = @{
         IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; FilesPassedOver = $Run.FilesPassedOver
         CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Manifest']) + @($Run.CollectorRecords['ArtifactUploads']) + @($Run.CollectorRecords['ArtifactMatches']) + @($Run.CollectorRecords['KapeLogs']); Rules = $FilesToReadRules
         CollectorOutcomes = (Get-CollectorOutcome -UncollectedFiles $Run.UncollectedFiles)
         EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes
-        KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc
+        KindsWithRecord = $kindsWithRecord; KindsRead = $kindsOfRows.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc
         CaseIndicators = $Run.CaseIndicatorRows; LogSpans = (Get-EventLogSpan -EventLogOutputs $Run.EventLogOutputs -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows)
-        KindsWithNone = (Get-KindWithNone -RecordKinds $RecordKinds -RecordKindTests $RecordKindTests -RecordsByKind $Run.RecordsByKind `
+        KindsWithNone = (Get-KindWithNone -RecordKinds $kindsOfRows -RecordKindTests $RecordKindTests -RecordsByKind $Run.RecordsByKind `
                 -IndicatorTests $IndicatorTests -Least $MainKindIndicators -OtherRecordKinds $OtherRecordKinds)
         HostRelease = $null; KindsNotRead = $Run.KindsNotRead; RowsPastBounds = 0
     }

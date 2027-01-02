@@ -737,7 +737,8 @@ function Invoke-RecordKind {
     # on becomes an event record (New-KeptRecord) with its payload's fields,
     # its kinds and its placement in the date window, and is let go; first, one
     # that several files hold is made one (Join-RepeatedEventRecord). One of no
-    # kind a run reads is counted, its TimeCreated kept for the input's first
+    # kind a run reads, or of one that makes no row in this build
+    # ($KindsWithNoRow), is counted, its TimeCreated kept for the input's first
     # and last: what is done with every event record is
     # src\EventRecordKinds.cs's. After them come the runs of the Prefetch files
     # (Add-PrefetchRecord), then BAM's values (Add-BamRecord), then the launches
@@ -790,6 +791,7 @@ function Invoke-RecordKind {
     $eventRecords.Kinds = $kindIndex
     $eventRecords.PreviousKinds = $previousKindIndex
     $eventRecords.KindsWithMadeValues = [System.Collections.Generic.HashSet[string]]::new([string[]]@($dataParts.Keys; $clockFields.Keys; 'TaskScheduler 202'; 'SMBClient 30803'; 'SMBClient 31010'))
+    $eventRecords.KindsWithNoRow = [System.Collections.Generic.HashSet[string]]::new([string[]]$KindsWithNoRow)
     $eventRecords.HeaderValues = $headerValues
     $eventRecords.PayloadTimes = $payloadTimes
     if ($null -ne $Run.DateWindow) {
@@ -827,9 +829,12 @@ function Invoke-RecordKind {
     Add-CreatedShortcutRecord @given
     Add-RegistryListRecord @given
     Add-OfficeListRecord @given
+    Add-UsbDiskRecord @given
+    Add-AutostartEntryRecord @given
     $Run.Records = $records
     $Run.RecordsByKind = $recordsByKind
     $Run.NoKindRecords = $eventRecords.NoKindRecords
+    if ($eventRecords.NoRowRecords -gt 0) { $Run.OpenedCounts['not made into rows by this build'] += $eventRecords.NoRowRecords }
     $Run.NoKindTimes = @{ First = $eventRecords.NoKindFirst; Last = $eventRecords.NoKindLast }
     $Run.TimesNotRead = $timesNotRead
     foreach ($counted in ($timesNotRead.Keys | Sort-Object)) {

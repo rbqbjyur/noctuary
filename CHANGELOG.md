@@ -393,6 +393,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `DisableSearchBoxSuggestions`), SOFTWARE's `NoRecentDocsHistory` too; and for Paint's
   `Recent File List`. No row is made from the policies or from Paint's list: the overview
   counts them as `not made into rows by this build`.
+- RECmd is asked for the registry's keys of USB storage (the devices, disks and volumes
+  below `Enum` with the times of each, `MountedDevices`, `Windows Portable Devices`,
+  `EMDMgmt` and each user's `MountPoints2`) and of autostart entries (`Run`, `RunOnce`,
+  `RunOnceEx` and `Policies\Explorer\Run`, `StartupApproved`, Winlogon's `Shell`,
+  `Userinit` and `VMApplet`, Active Setup's components, a user's `Load`, `Run` and
+  `UserInitMprLogonScript`, and Group Policy's scripts). EvtxECmd is asked for
+  Partition/Diagnostic 1006 and Shell-Core/Operational 9703 to 9708, 62408 and 62409. The
+  files in the Startup folders that are not shortcuts are noted by name and time. No row
+  is made from any of them yet: the overview counts them as
+  `not made into rows by this build`.
 - The hive of a packaged program (`SystemAppData\Helium\User.dat` in its folder of a
   profile or, by the user's SID, of ProgramData) is read with its transaction logs, for
   the dialogs' keys, Paint's list and Office's `File MRU` and `Place MRU`. The overview
