@@ -665,11 +665,17 @@ searching, not reading, so it takes no time on row heights or colour
   that follow one another, alike in all that is shown of them but their times,
   are one action told as one: how many there were, from when to when. A table
   names the kinds, with the values of the record that have to be the same and
-  the pause that ends a run; so far it has one, a network logon of another
+  the pause that ends a run: a network logon of another
   host's computer account (by account, address and authentication package; an
-  hour). That it is a computer's account is told by a record of the account, or
-  by a sign that the knowledge base holds: its domain's group of computers at a
-  logon, or a service ticket issued for it. The last is no proof, since a managed
+  hour), a failed security intelligence update (by its error and its source, not
+  by the address asked, which holds the versions of the day; six hours), and a
+  share on another host that could not be opened (by share, reason and status; an
+  hour). One whose record has no value in one of these is never in a run: what is
+  not known is not the same. The last two are put down to nobody and have no
+  session. That a logon is by a computer's account is told by a record of the
+  account, or by a sign that the knowledge base holds: its domain's group of
+  computers at a logon, or a service ticket issued for it. The last is no proof,
+  since a managed
   service account can give it too; so the row says only that the name ends in
   `$`. The name alone is never enough: with none of these a logon stands alone,
   and so does one of the examined host's own account. The rows are compared last, once each has its level, indicator
@@ -686,9 +692,9 @@ searching, not reading, so it takes no time on row heights or colour
   at the last (`First of 232 network logons by account PC2$, whose name ends in
   $ from 10.0.0.30, until ...`), and is whole whatever the date window, as
   refused logons are; only the time of a logon counts as in the window, not its
-  session's. Details gives the number, the first and the last time, the longest
-  session, for how many of them that is not known, what all share, and how many
-  values each other field has. The alternatives were to drop such logons as
+  session's. Details gives the number, the first and the last time, of logons the
+  longest session and for how many of them that is not known, what all share, and
+  how many values each other field has. The alternatives were to drop such logons as
   noise, which would hide where a computer's account was used, and to fold them
   before the indicators are tested, as refused logons are, which would need each
   later step to know of them.

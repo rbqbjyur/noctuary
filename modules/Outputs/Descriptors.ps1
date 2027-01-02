@@ -303,6 +303,7 @@ function Get-RowDescriptor {
         }
     }
     if ($null -ne $several) {
+        $phrase = $phrase.TrimEnd() # a value can end in a blank
         $isSpray = $null -ne $several['Spray']
         if ($isSpray) { $phrase = Get-SprayPhrase -Row $Row }
         if ($Part -ceq 'last') {

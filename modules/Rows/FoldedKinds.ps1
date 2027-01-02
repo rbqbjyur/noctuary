@@ -80,10 +80,12 @@ function Invoke-RepeatFold {
     $counts = $Run.Progress.Counts
     if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
     $folders = Get-RepeatFolder -Run $Run
+    $rowsBefore = $Run['Rows'].Count
+    $counts[1] += $rowsBefore
     for ($i = 0; $i -lt $folders.Length; $i++) {
         $folder = $folders[$i]
         $words = $FoldedKinds[$i]['Several']
-        $rows = $folder.Fold($Run['Rows'], $Run['RunningPeriods'], [string[]]@($PeriodCaveats.Values), $counts, $stop)
+        $rows = $folder.Fold($Run['Rows'], $Run['RunningPeriods'], [string[]]@($PeriodCaveats.Values), $stop)
         if ($null -eq $rows -and $null -eq $Run['DateWindow']) { continue }
         if ($null -eq $rows) { $rows = $Run['Rows'] }
 
@@ -133,4 +135,5 @@ function Invoke-RepeatFold {
                 $ofWindow
             ) -join "`n")
     }
+    $counts[0] += $rowsBefore
 }

@@ -51,31 +51,32 @@ namespace Noctuary.Helpers {
             attemptFields = new AttemptFields(DetailTables.ReadFieldRoles(fieldRoles), DetailTables.ReadNoValues(specialValues));
         }
 
-        // Whether a row is of the kind: its action, by an account that the records
-        // show, or by a sign, to be another host's computer account
-        // (Get-ComputerAccountSid). Its name is asked only whether it is the examined
-        // host's own, which cannot be told where the host's is not known.
+        // Whether a row is of the kind: its action, and where the kind names an
+        // account, by one that the records show, or a sign, to be another host's
+        // computer account (Get-ComputerAccountSid). Its name is asked only whether
+        // it is the examined host's own, which cannot be told where the host's is
+        // not known.
         public bool IsOfKind(Row row) {
-            if (row.Actions[0] != action || hostName.Length == 0) { return false; }
+            if (row.Actions[0] != action) { return false; }
             KeptRecord record = RowTimes.ReadRecord(row.Records[0]);
-            return Array.IndexOf(record.Kinds, recordKind) >= 0 && computerSids.Contains(ReadField(record, sidField))
+            if (Array.IndexOf(record.Kinds, recordKind) < 0) { return false; }
+            if (sidField.Length == 0) { return true; }
+            return hostName.Length > 0 && computerSids.Contains(ReadField(record, sidField))
                 && !ClauseEvaluator.IsHostAccount(ReadField(record, nameField), hostName);
         }
 
         // The rows with every run folded, or null where none has several actions.
         // runningPeriods: $Run.RunningPeriods. windowCaveats: $PeriodCaveats' words,
-        // told anew of the run. counts: the rows done and their number.
-        public List<object> Fold(IList rows, object[] runningPeriods, string[] windowCaveats, long[] counts, CancellationToken stop) {
+        // told anew of the run.
+        public List<object> Fold(IList rows, object[] runningPeriods, string[] windowCaveats, CancellationToken stop) {
             List<Row> candidates = new List<Row>();
             List<object> ofKind = new List<object>();
-            counts[1] += rows.Count;
             foreach (object given in StopChecks.Each(ReadRows(rows), stop)) {
                 Row row = (Row)given;
                 if (!IsOfKind(row)) { continue; }
                 ofKind.Add(row);
                 if (CanRepeat(row)) { candidates.Add(row); }
             }
-            Interlocked.Add(ref counts[0], rows.Count);
 
             Dictionary<Row, Row> inPlaceOf = new Dictionary<Row, Row>(); // a row, by reference, to the one in its place; null for none
             foreach (List<Row> run in FindRuns(candidates, AttemptRunFolder.HostChangesOf(runningPeriods), windowCaveats, stop)) {
@@ -92,9 +93,13 @@ namespace Noctuary.Helpers {
 
         // Whether nothing a row has would be lost in a run: one record of its own
         // and what it took in of its session's end. A logon after refused ones, which
-        // says so, and a session that lasted longer than the pause stand apart.
+        // says so, and a session that lasted longer than the pause stand apart. So
+        // does a row whose record has no value in a key field: what is not known is
+        // not the same.
         private bool CanRepeat(Row row) {
             if (row.Time == null || row.OrderTicks < 0 || row.Records.Length != 1 || row.OtherTimes.Length != 0 || row.RefusedBefore != null) { return false; }
+            KeptRecord record = RowTimes.ReadRecord(row.Records[0]);
+            foreach (string field in keyFields) { if (attemptFields.NoValuesOf(record.Kinds, field).Contains(ReadField(record, field))) { return false; } }
             foreach (object given in row.CrossReferences) {
                 IDictionary reference = PowerShellValue.ReadTable(given);
                 if (!PowerShellValue.ReadFlag(reference["TakenIn"]) || PowerShellValue.ReadText(reference["Via"]) != endedVia) { return false; }

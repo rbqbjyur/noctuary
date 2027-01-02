@@ -127,6 +127,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Lines has them in a new key, `Repeats`, and every record in `Records`. With a date
   window the action is whole, and says how many of its logons are in the window. The
   overview counts each logon.
+- So are two more kinds that follow one another, which are put down to nobody and have
+  no session: failed security intelligence updates of one error and one source
+  (Defender 2001; a pause of six hours begins a new one), and failures to open a share
+  on another host by share, reason and status (SMBClient 31010; an hour). `First of 18
+  failed security intelligence updates: The operation timed out, until <time>`. An update
+  or a share that failed for another reason, and one with a match or a caveat of its
+  own, is not in the run, and does not end it. Nor is one, of the logons too, whose
+  record has no value where it has to be the same.
 - These lengths count the time the host slept. None is given where the clock was set
   forward by a minute or more in between for another reason, or was changed over a stop
   of Windows, since the time that passed cannot be told then.

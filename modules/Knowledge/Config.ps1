@@ -1091,18 +1091,32 @@ $AttemptLabels = @(
 # time, are one row (src\RepeatFolder.cs; our own choice): each of Action alone, by
 # one record of RecordKind. What is shown of them has to be the same; KeyFields,
 # the record's own values that have to be the same beside it, an address however
-# it is written. Another PauseSeconds or more after the last is a run of its own.
+# it is written; a row whose record has no value in one of them is never in a run.
+# Another PauseSeconds or more after the last is a run of its own.
 # SidField and NameField: the account, which Get-ComputerAccountSid has to hold
-# for another host's computer account. EndedVia: what a session's end is taken in by (Via); one that
-# lasted longer than the pause is a row of its own. The words: One and Several of
+# for another host's computer account; '' where the kind asks for none. EndedVia:
+# what a session's end is taken in by (Via); one that lasted longer than the pause
+# is a row of its own; '' where there is no session. The words: One and Several of
 # them, and SeveralText, what Text, a text of the action's phrase, reads on their
-# rows, after 'First of' or 'Last of', <number> their number.
+# rows, after 'First of' or 'Last of', <number> their number. The cause of a
+# failed update is its error and its source, not the address asked, which holds
+# the versions of the day.
 $FoldedKinds = @(
     @{ Action = 'network logon of a name ending in $'; RecordKind = 'Security 4624 type 3'
        SidField = 'TargetUserSid'; NameField = 'TargetUserName'
        KeyFields = @('TargetUserSid', 'IpAddress', 'AuthenticationPackageName'); PauseSeconds = 3600; EndedVia = 'logon session ended by'
        One = 'logon'; Several = 'logons'
        Text = 'A network logon by account {}, whose name ends in $'; SeveralText = '<number> network logons by account {}, whose name ends in $' }
+    @{ Action = 'security intelligence update failed'; RecordKind = 'Defender 2001'
+       SidField = ''; NameField = ''
+       KeyFields = @('Error Code', 'Error Description', 'Update Source'); PauseSeconds = 21600; EndedVia = ''
+       One = 'failed update'; Several = 'failed updates'
+       Text = 'A security intelligence update failed'; SeveralText = '<number> failed security intelligence updates' }
+    @{ Action = 'share connection failed'; RecordKind = 'SMBClient 31010'
+       SidField = ''; NameField = ''
+       KeyFields = @('ShareName', 'Reason', 'Status'); PauseSeconds = 3600; EndedVia = ''
+       One = 'failure'; Several = 'failures'
+       Text = 'A share could not be opened on a server'; SeveralText = '<number> failures to open a share on a server' }
 )
 
 # What Details gives after the ranked fields by our own choice, in

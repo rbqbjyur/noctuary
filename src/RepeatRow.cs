@@ -16,7 +16,7 @@ namespace Noctuary.Helpers {
         // Shared and Differ, AttemptFields.Share's; Rows, their own rows, which it
         // leaves as they are; Kind, the row of $FoldedKinds; LongestTicks, of sessions
         // the most that one can have lasted, null where none's length is known, and
-        // NotKnown, how many have none.
+        // NotKnown, how many have none, both of a kind with EndedVia alone.
         internal static Row Make(List<Row> run, IDictionary kind, string endedVia, AttemptFields attemptFields, string[] windowCaveats, CancellationToken stop) {
             Row row = (Row)run[0].Clone();
             object[] records = new object[run.Count];
