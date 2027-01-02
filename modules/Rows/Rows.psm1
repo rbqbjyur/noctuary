@@ -29,7 +29,7 @@ Export-ModuleMember -Function @(
     'Get-RecordWithTakenIn', 'Get-RowPlace', 'Get-RowSource', 'Get-RowValue', 'Get-RunBoxReading', 'Get-RunBoxSignLogText', 'Get-ShownRow'
     'Get-UnknownVolumeCount', 'Get-WindowsPlaceByInstallation', 'Get-WrittenRow', 'Invoke-ActionRow', 'Invoke-ActiveWindow', 'Invoke-AutostartStart', 'Invoke-CrossReference', 'Invoke-FileValue'
     'Invoke-LogonSession', 'Invoke-OpeningStart', 'Invoke-RecordAccount', 'Invoke-RecordedFileFold', 'Invoke-RecordJoin', 'Invoke-RecordKind', 'Invoke-RefusedLogonRun', 'Invoke-RowAccount'
-    'Invoke-RowDateWindow', 'Invoke-RowPair', 'Invoke-SetBackCaveat', 'Invoke-SrumAccount', 'Invoke-TakenInRow', 'Invoke-UnnamedProgram', 'Invoke-UseJoin'
+    'Invoke-RowDateWindow', 'Invoke-RowPair', 'Invoke-SetBackCaveat', 'Invoke-SrumAccount', 'Invoke-TakenInRow', 'Invoke-UnnamedProgram', 'Invoke-UsbDiskAttribution', 'Invoke-UseJoin'
     'Invoke-WindowAttribution', 'New-KeptRecord', 'New-Match', 'New-Row', 'Test-HeldOnRelease', 'Test-ProvedPath', 'Test-SameVolume', 'Test-WindowsVolume'
 ) -Variable @(
     'ActionPeriods', 'ConnectionEndedVia', 'FileValueSources', 'NetworkLogonAloneCaveat', 'NoObjects', 'PasswordGiverCaveat', 'PeriodCaveats'

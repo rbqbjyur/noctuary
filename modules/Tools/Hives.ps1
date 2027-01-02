@@ -39,9 +39,6 @@ $KeyTimedFacts = @('RunMRU', 'RecentDocs', 'TypedPaths', 'WordWheelQuery', 'Read
 # are counted as such (Add-RowlessValueCount). A fact goes from here to
 # $RecordUses once a reader makes rows of it.
 $FactsWithNoRow = @('recent items', 'Paint Recent File List') + @(
-    # Of USB storage.
-    'USB devices', 'USB disks', 'SCSI devices', 'storage volumes', 'device times', 'disk IDs', 'MountedDevices', 'portable devices', 'EMDMgmt', 'MountPoints2'
-) + @(
     # Of autostart entries.
     'Run keys', 'StartupApproved', 'Winlogon', 'Active Setup', 'Load and Run', 'logon script', 'policy scripts'
 )

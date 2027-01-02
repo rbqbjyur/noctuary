@@ -1669,6 +1669,7 @@ function Invoke-OverviewOutput {
     }
 
     foreach ($line in (Get-ClearedSignLine -ClearedSigns $Run.ClearedSigns -Indicators $indicatorsByKey)) { $sections['Indicator matches'].Add($line) }
+    foreach ($disk in $Run.UsbDisksWithNoRow) { $sections['Host'].Add((New-OverviewLine -Section 'Host' -Item $disk['Item'] -Value $disk['Value'])) }
 
     # The further sheets the overview itself needs in its workbook, each named
     # in a line more of it.

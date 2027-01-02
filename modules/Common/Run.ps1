@@ -115,7 +115,8 @@ function New-RunState {
         OpenedItems   = $null       # what LECmd, JLECmd, SBECmd and RBCmd read, a List[object] of Read-OpenedItem's; $null until the records have their kinds
         OpenedTaken   = [System.Collections.Generic.HashSet[object]]::new() # the tools' records (New-ToolRecord) of those that a reader made a
                                     # record of or counted (Add-OpenedCount): any other is counted once the rows are made (Add-UntakenCount)
-        LastAct       = 0           # the number of the last act of Group-ActRecord's
+        LastAct       = 0           # the number of the last act of Group-ActRecord's and of a USB disk's
+        UsbDisksWithNoRow = @()     # @{ Item; Value } of each USB disk and USB storage device that makes no row, for the overview
         FileLines     = [System.Collections.Generic.List[object]]::new() # what a record names with no time of its own, for the files output:
                                     # @{ Text; Kind; User; ListedBy; Said; Latest; Record }: Text the path, address or name; Kind file, folder or
                                     # address; User Get-HiveUser's; ListedBy the kind of record in words; Said what it says of the item;

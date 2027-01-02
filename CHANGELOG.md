@@ -401,8 +401,21 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `UserInitMprLogonScript`, and Group Policy's scripts). EvtxECmd is asked for
   Partition/Diagnostic 1006 and Shell-Core/Operational 9703 to 9708, 62408 and 62409. The
   files in the Startup folders that are not shortcuts are noted by name and time. No row
-  is made from any of them yet: the overview counts them as
+  is made yet from those of autostart entries: the overview counts them as
   `not made into rows by this build`.
+- USB disks connected and removed are on the timeline, from Partition/Diagnostic 1006
+  and the times the registry keeps of each device: a row where a disk was connected, one
+  where it was removed, each with the other's time and how long it was there. The first
+  connection on record says so. A disk that was in when Windows started, its connection
+  not recorded, is a row of its own kind, and so is a removal alone. Details have the
+  model, manufacturer, device ID, size, serial number (or that Windows made the ID, which
+  then goes with the port), volume name and serial number, last drive letter known, and
+  the users signed in while the disk was there. Each row is put down to who was active at
+  the console at its own time, never to a Remote Desktop user, else `not determined`. It
+  is informational on a workstation, low on a server and medium on a domain controller.
+  A row that the registry alone gives says that it keeps the first and the last
+  connection and the last removal, and none between. The overview names a USB disk that
+  has no time on record.
 - The hive of a packaged program (`SystemAppData\Helium\User.dat` in its folder of a
   profile or, by the user's SID, of ProgramData) is read with its transaction logs, for
   the dialogs' keys, Paint's list and Office's `File MRU` and `Place MRU`. The overview

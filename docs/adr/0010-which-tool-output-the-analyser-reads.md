@@ -196,6 +196,17 @@ see.
   TypedPaths and WordWheelQuery are read from RECmd's batch output, since their
   key's last write is given there; the bytes of a RecentDocs value are read by
   the analyser, and one in a form it does not know is counted as not read.
+- **USB disks** (added 2027-01-02). Of Partition/Diagnostic 1006 a row takes the
+  disk's state from the range its `IoctlSupport` is in, which differs by release; the
+  device from `ParentId`, never the event's own `SerialNumber`, which can be another
+  than the device's; the maker, model and size; and the serial number of each volume
+  from the boot sectors the event holds. Of the registry it takes each device's,
+  disk's and volume's first installation, last connection and last removal, the
+  volume's name from `Windows Portable Devices`, its letter from `MountedDevices`, its
+  serial number from `EMDMgmt` where no 1006 holds it, and the last write of each
+  user's key of it in `MountPoints2`. Each other value stays in the tool's output.
+  The time of a device's key is UTC on the releases the knowledge base holds it for;
+  on any other its zone is not known, and the row says so.
 
 ### Consequences
 

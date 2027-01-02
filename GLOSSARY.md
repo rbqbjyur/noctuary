@@ -411,6 +411,11 @@ The folders that one user opened or left at one place, a drive, a host, a site,
 a device or another user's profile, with no pause over 5 minutes between two of
 them, as ShellBags has them: one row.
 
+**Connection of a USB disk** *(provisional)*:
+The time from a USB disk's coming to its going, as the records have it: one
+action. It is the first on record where they hold the disk's first installation too.
+_Avoid_: session, mount, insertion
+
 ### Inputs
 
 **Input**:

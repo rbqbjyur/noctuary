@@ -400,7 +400,12 @@ searching, not reading, so it takes no time on row heights or colour
   that Windows' setup asks for (OOBE) is a person's first session and is
   none of these. An account with a network logon and such a logon, and no
   other, has neither caveat, since neither would be true of it (added
-  2026-12-31). Of a
+  2026-12-31). A USB disk is connected and removed by hand, so its rows are
+  put down to the accounts alone that had an active window of a logon at the
+  console, each row at its own time; with none the row is
+  `not determined (...)`. A user's key of the disk's volume names nobody: it
+  shows who was signed in while the disk was there, which is in Details (added
+  2027-01-02). Of a
   row that holds a value of BAM's it is the account of that value's SID
   alone, with its own active windows; where that account was not active
   then, the row is `not determined (...)`. It is never
