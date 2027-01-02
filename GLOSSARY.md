@@ -677,8 +677,8 @@ with its reason: the knowledge it needs is not held, what would show
 it was found but not read or was unreadable, or the input does not
 show it. It is never a guess and never left empty. A descriptor for
 which the knowledge base has no phrase yet, or one that does not say
-what the row's record shows, has one of the analyser's own instead. A
-side of an action that crosses hosts is shown as `?` instead, its
+what the row's record shows, has one of the analyser's own until it
+does. A side of an action that crosses hosts is shown as `?` instead, its
 reason in the row's caveats.
 
 **Knowledge gap**:
