@@ -454,7 +454,21 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - An anonymous network logon with no address that is a record of `Windows.old` stays on
   the timeline: its noise rule holds on some releases of Windows alone, and that
   installation's release is not read.
-- RECmd reads the start type of each service (`Start`). Nothing uses it yet.
+- The first starts of 48 of Windows' own services (System 7036) at most 300 seconds
+  after a start of Windows (Kernel-General 12) go to the noise file, on Windows Server
+  2022 and 2012 R2, where the host's SYSTEM hive has the service starting automatically
+  with the files a clean install has. A later start stays, and so does every start of a service
+  that is set otherwise. With no SYSTEM hive all of them stay. A start that somebody
+  asked for in those five minutes, before Windows had made it, is hidden with them,
+  which the row says.
+- A stop of `wuauserv` 595 to 660 seconds after its start, and one of `BITS` after 115
+  to 125 seconds, go to the noise file on Windows Server 2022, where the log has a
+  later start of the service and the SYSTEM hive has Windows' own files for it. A stop
+  after any other time stays. That the services end themselves after such a time is
+  inferred from one used host, which the row says.
+- The row of a service's stop has the time of the start before it, `Started:`, where
+  the same log holds it with no start of Windows between.
+- RECmd reads the start type of each service (`Start`), for the rule on first starts.
 - A start of `mscorsvw.exe` of .NET Framework 4 or of a servicing stack's `TiWorker.exe`
   that Prefetch alone shows goes to the noise file, on the releases of Windows where the
   knowledge base holds it to be ordinary. On another release, on one that is not known,

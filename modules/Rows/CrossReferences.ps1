@@ -723,6 +723,31 @@ function Set-ServiceStartNotDetermined {
     }
 }
 
+function Add-ServiceStart {
+    # Puts on the row of a service's stop (System 7036) the start that the stop
+    # ended, as src\ServiceStates.cs finds it in the same log, and returns the
+    # number of rows that took one. Where the log does not show it, or a start
+    # of Windows lies between, the row says nothing of it.
+    param($Rows, $RecordsByKind, [hashtable]$HostClock)
+    $states = $CompiledHelperTypes['ServiceStates']::new($RecordsByKind, [System.Threading.CancellationToken]::None)
+    $stateKind = $CompiledHelperTypes['ServiceStates']::StateKind
+    $rowCount = 0
+    foreach ($row in $Rows) {
+        foreach ($record in $row['Records']) {
+            if ($record['Kinds'] -cnotcontains $stateKind) { continue }
+            $start = $states.StartOf($record)
+            if ($null -eq $start -or $null -eq $start['Time']) { continue }
+            Add-RowCrossReference -Row $row -Entry @{
+                Record = $start; RecordKind = $stateKind; Via = $ServiceStartOfStop['Via']; Brings = $NoStrings; Label = $ServiceStartOfStop['Label']
+                Time = Get-RecordTime -Record $start -RecordKind $stateKind -Field 'TimeCreated' -UtcFields $HostClock['UtcFields']
+            }
+            $rowCount++
+            break
+        }
+    }
+    return $rowCount
+}
+
 function Add-RowCrossReference {
     # Puts one entry of CrossReferences on a row, with its caveat where the
     # record it cites is outside the date window.
@@ -746,12 +771,13 @@ function Invoke-CrossReference {
     # The step 'taking values from other actions': on each row the entries of
     # $CrossReferences, on the row of a task's run, or of a task that did not
     # start, then the task's creation or last change, on the row of a service's
-    # start, or of one that timed out, its installation, for each 4688 a row
-    # holds the creator's own start record, which brings no value: it is there
-    # to be tested and cited, on the row of a program's start what that is put
-    # down by, a task, a service or an account (Find-StartOrigin), and on the row of a
-    # program's run its uses in a period (Invoke-UseJoin). What it could not settle is counted in
-    # $Run.NotSettled.
+    # start, or of one that timed out, its installation, on the row of a
+    # service's stop the time of its start, for each 4688 a row holds the
+    # creator's own start record, which brings no value: it is there to be
+    # tested and cited, on the row of a program's start what that is put down
+    # by, a task, a service or an account (Find-StartOrigin), and on the row of
+    # a program's run its uses in a period (Invoke-UseJoin). What it could not
+    # settle is counted in $Run.NotSettled.
     param([hashtable]$Run)
     $rows = $Run['Rows']
     if ($rows.Count -eq 0) { return }
@@ -811,6 +837,9 @@ function Invoke-CrossReference {
     $Run.ServiceStartNotTied = $notTied
     $Run.NotSettled['a service''s installation'] = $notToldCount
     $logLines.Add((Get-CrossReferenceLogLine -Name 'service''s installation' -RowCount $rowCount -NotSettledCount $notToldCount))
+
+    $rowCount = Add-ServiceStart -Rows $rows -RecordsByKind $Run['RecordsByKind'] -HostClock $Run['HostClock']
+    $logLines.Add((Get-CrossReferenceLogLine -Name 'start that a service''s stop ended' -RowCount $rowCount -NotSettledCount 0))
 
     $starts = [System.Collections.Generic.List[object]]::new()
     if ($Run['RecordsByKind'].ContainsKey('Security 4688')) { $starts = $Run['RecordsByKind']['Security 4688'] }

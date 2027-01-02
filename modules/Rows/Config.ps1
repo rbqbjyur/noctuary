@@ -244,6 +244,10 @@ $ServiceNotTied = @{
     OrderNotTold = 'the order of the start and the service''s installation or changes cannot be told'
 }
 
+# How the start that a service's stop ended stands on the stop's row
+# (Add-ServiceStart): our own tie, which gives the row its time and nothing else.
+$ServiceStartOfStop = @{ Via = 'the service''s start'; Label = 'Started' }
+
 # What tells what started a program, or on whose account (Find-StartOrigin). The
 # names here are ours. Which of the ties the knowledge base holds, and which are
 # our own finding, not reviewed: ADR 0011.

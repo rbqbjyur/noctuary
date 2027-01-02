@@ -23,7 +23,9 @@ namespace Noctuary.Helpers {
             get { return new List<string>(serviceOf.Values).FindAll(delegate(string service) { return !IsAsSet(service); }).ToArray(); }
         }
 
-        private bool IsAsSet(string service) { return Array.Exists(asSet, delegate(string one) { return PowerShellValue.IsSame(one, service); }); }
+        private bool IsAsSet(string service) { return IsAmong(asSet, service); }
+
+        internal static bool IsAmong(string[] services, string service) { return Array.Exists(services, delegate(string one) { return PowerShellValue.IsSame(one, service); }); }
 
         protected override bool IsMet(KeptRecord record, string value, Row row) {
             if (asSet == null) { return true; }
@@ -35,10 +37,20 @@ namespace Noctuary.Helpers {
         // The key name of the service in those bytes, as EvtxECmd writes them:
         // '<key name>/<state>' in UTF-16; "" where they hold no such text.
         public static string NameIn(string bytesText) {
-            byte[] bytes = ComparedValue.ReadHexBytes(bytesText);
-            if (bytes == null) { return ""; }
-            string said = Encoding.Unicode.GetString(bytes);
+            string said = TextIn(bytesText);
             return said.Substring(0, Math.Max(0, said.LastIndexOf('/')));
+        }
+
+        // The state there, by its number: 1 stopped, 4 running; "" as above.
+        internal static string StateIn(string bytesText) {
+            string said = TextIn(bytesText);
+            int slash = said.LastIndexOf('/');
+            return slash < 0 ? "" : said.Substring(slash + 1).TrimEnd('\0');
+        }
+
+        private static string TextIn(string bytesText) {
+            byte[] bytes = ComparedValue.ReadHexBytes(bytesText);
+            return bytes == null ? "" : Encoding.Unicode.GetString(bytes);
         }
     }
 }
