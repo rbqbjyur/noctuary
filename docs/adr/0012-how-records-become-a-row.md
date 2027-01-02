@@ -266,12 +266,16 @@ repeat on most rows and give the analyst nothing to act on.
   program and when, never that it started: a launch refused at the
   elevation prompt leaves the same value. Records that show the start are
   joined first. The launch then goes to the nearest start of the same
-  program path within 5 seconds, and to neither where two are equally
-  near. It adds to that start's row and never dates or words it. One that
-  goes to none is a row that says the launch was asked for; no reason is
-  given for the missing start, and it never counts as a run. A launch is
-  never joined to a value of BAM's, which would put two records that do
-  not show a start together as one. The same program in both keys of one
+  program path at most 0.1 seconds before it or 5 seconds after it, and to
+  neither where two are equally near. A launch cannot have asked for a start
+  that came before it, but the two times are taken apart and can differ by some
+  hundredths of a second (the 0.1 added 2027-01-01; until then it was 5 seconds
+  on either side, and a start could take a launch asked for seconds after it,
+  and its user as definitive). It adds to that start's row and never dates or
+  words it. One that goes to none is a row that says the launch was asked
+  for; no reason is given for the missing start, and it never counts as a
+  run. A launch is never joined to a value of BAM's, which would put two
+  records that do not show a start together as one. The same program in both keys of one
   user's hive within 5 seconds is one launch, which goes to a start as
   one, and a start takes one launch, the nearest: never two users'. Where
   the clock was set back over them, their times are measured as written
@@ -853,7 +857,8 @@ repeat on most rows and give the analyst nothing to act on.
 - **Records of one act on a file or folder** (added 2026-12-31). The reader
   compares user, path and time, and gives the records of one act one value,
   by which the join rules tie them: a path has several forms and the bounds
-  are below a second, which no join rule compares. Never by the time alone.
+  are below a second, where a join rule's window is in whole seconds. Never by
+  the time alone.
   A record as near to two records of its act is in no doubt: both are in one row.
 - **A file or folder opened** (added 2026-12-31). From the Recent shortcuts
   and the automatic Jump Lists. Neither tells an opening from a saving, a
