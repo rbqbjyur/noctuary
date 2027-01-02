@@ -854,6 +854,14 @@ searching, not reading, so it takes no time on row heights or colour
   folder of that path, or a case indicator is that path. Which signs those are
   is read from their own tests. One that tests the file's name alone, as the
   one of PsExec does, leaves the name.
+- **What an error report is about** (added 2027-01-02). The Descriptor of a
+  Windows error report has, after the event's name, its first parameter where
+  the knowledge base holds that this is a program's file name for that event
+  (`APPCRASH of a.exe`), a service host worded as in a crash's row, or the
+  full name of an app's package, which is said to be one (`MoAppHang of app
+  package <full name>`): such a report names no program, and the crash or the
+  hang it is of, where the input has it, names it in Details. For any other
+  event the first parameter can be anything, so the event's name stands alone.
 - **Line breaks.** Only Details holds them, written CR LF; every other
   cell is one line, its values joined by `; `, and the Descriptor says
   what happened on that line, a value longer than 300 characters cut
