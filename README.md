@@ -271,6 +271,9 @@ From these it reads:
 - these three and `RecentFileCache.bcf`, for the programs that no other row names:
   a row for each file Amcache recorded, or for those of one folder recorded at once,
   and the rest in the programs output;
+- the SOFTWARE hive, each user's `NTUSER.DAT` and the Startup folders, for the autostart
+  entries: the `Run` keys and their like, Winlogon, Active Setup, logon scripts and Group
+  Policy's scripts. Services and scheduled tasks are not among them;
 - the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
   host's name, domain, release, role, time zone and last recorded addresses.
 
@@ -295,6 +298,8 @@ A new folder, `noctuary_<yyyyMMddTHHmmss>Z`:
 | `<host>_accounts.csv` | When each account was active, and when the host was running |
 | `<host>_accounts-noise.csv` | The active windows set aside as noise |
 | `<host>_programs.csv` | Programs that no row names, from Amcache, the ShimCache, MUICache and `RecentFileCache.bcf` |
+| `<host>_autostart.csv` | What starts a program at a start of Windows, a logon or a logoff, without what a clean install of Windows has |
+| `<host>_autostart-noise.csv` | The entries a clean install has, and the `desktop.ini` of the Startup folders |
 | `<host>_overview.csv` | Warnings, counts, matched rules and their authors, other hosts seen, host facts, the accounts that used the host, what was searched, knowledge gaps |
 | `<host>_noctuary.ods`, `<host>_noise.ods` | With `-Ods`: the same outputs as two workbooks, the noise files in the second |
 | `values\` | Each value of Details over 1,000 characters, such as a script block, whole in a text file of its own; the row names the file |
@@ -317,7 +322,7 @@ The timeline's columns:
 | Criticality | `1 critical` to `5 informational`, or `6 not stated` |
 | Host | The host; for an action between hosts, `source > destination` |
 | Account | The account the action is put down to |
-| Attribution | `definitive`, `active window (W12)` or `not determined (reason)` |
+| Attribution | `definitive`, `most likely (reason)`, `active window (W12)` or `not determined (reason)` |
 | Tactics | ATT&CK tactics, first the one the action serves (inferred from the record where ATT&CK lists a technique under several); `not told` first where the record does not show which, `not stated` where it is not known |
 | Descriptor | What happened, in one phrase. A program is named by its file name, or by its whole path where the folder is part of what matched; Details have the path. |
 | Details | The values that matter, one per line |
@@ -346,6 +351,26 @@ first, by criticality:
 | Caveats | By when the file was there, and what else to bear in mind |
 | Source | As in the timeline |
 
+The autostart entries output has a line for each entry, those with an indicator match
+first, by criticality. Its noise file has one column more, the noise rule:
+
+| Column | Holds |
+|---|---|
+| Name | The registry value's name, Active Setup's component, a policy script's key or the file's name |
+| Command | What it starts, as the hive holds it; of a shortcut its target and arguments |
+| Criticality | The level of the strongest match, else `6 not stated` |
+| Indicator match | The case indicators and indicators that matched. A match says what Windows is set to start, not that it started |
+| Techniques | Where an indicator of medium or higher matched: what the entry is if its program is hostile |
+| Host | The examined host |
+| Account | The user whose hive or folder holds it, `Default profile`, or `not determined` for an entry of the machine. Who set it is not recorded |
+| Place | The key or the folder |
+| Starts at | Whose logon, or what else, starts it |
+| Switched off | In Task Manager or Settings, and since when |
+| Key last written (UTC) | The last write of the whole key, which can be for another of its values |
+| File created (UTC) | Of a file in a Startup folder |
+| Caveats | What to bear in mind when reading this line |
+| Source | As in the timeline |
+
 ## Who a row is put down to
 
 The aim is the account a responder would hold responsible, in this order:
@@ -370,7 +395,9 @@ The aim is the account a responder would hold responsible, in this order:
   the logs hold that change. It is never put down to the account it ran as, nor to one
   that asked for the run to be stopped. A task that did not start is put down to whoever
   created or last changed it where a record of that change names them, else it is
-  `not determined`.
+  `not determined`. A change that only TaskScheduler 140 shows, and the runs after it,
+  are put down to the user it names, `most likely`, where the task's next run was as
+  another account; else the change is `not determined`.
 - A service's start, or a start that timed out, is put down to whoever installed the
   service, where the logs hold the System 7045 of that installation; the two are tied
   by the service's names. It is `not determined` where no record of the installation
@@ -469,8 +496,9 @@ logons and says how many of them are in the window.
   any release that was go there. A run stays where:
   - it has an indicator match;
   - the last the logs show of the task before the run is its creation, or a change that
-    Security 4698 or 4702 puts down to an account not Windows' own. A change that only
-    TaskScheduler 140 shows does not keep the run;
+    Security 4698 or 4702 puts down to an account not Windows' own, or TaskScheduler
+    140 to a user as most likely. Any other change that only a 140 shows does not keep
+    the run;
   - the order of the run and the task's changes cannot be told;
   - somebody asked for the run to be stopped.
 
@@ -493,10 +521,11 @@ does not open a CSV that holds only its header, which is what an output with no
 rows is.
 
 **LibreOffice Calc.** With `-Ods`, `<host>_noctuary.ods` holds the overview, the
-timeline, the accounts output and the programs output, a sheet each, and
-`<host>_noise.ods` the two noise files. Times are date-time cells and every other value
-but the overview's counts is text, so no cell is evaluated as a formula. The Tactics and
-Criticality cells of the timeline have the colours below.
+timeline, the accounts output, the programs output, the files output and the autostart
+entries output, a sheet each, and `<host>_noise.ods` the three noise files. Times are
+date-time cells and every other value but the overview's counts is text, so no cell is
+evaluated as a formula. The Tactics and Criticality cells of the timeline have the
+colours below.
 
 - A row shows up to four lines of its Details; the cell holds them all. Sorting
   a sheet leaves the row heights where they were.

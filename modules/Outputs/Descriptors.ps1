@@ -264,9 +264,11 @@ function Get-RowDescriptor {
                 $name = $AccountDomains.NameOf($value, '')
                 if ($null -ne $name) { $value = $name }
             }
-            # A crash's program that is a service host, with what is read as the
-            # service's name after it.
-            if ($field['RecordKind'] -ceq 'Application Error 1000' -and $field['Field'] -ceq 'AppName' -and $value -imatch '\A(svchost\.exe)_(.+)\z') {
+            # The program of a crash or an error report that is a service host,
+            # with what is read as the service's name after it.
+            $isReportedProgram = ($field['RecordKind'] -ceq 'Application Error 1000' -and $field['Field'] -ceq 'AppName') -or
+                ($field['RecordKind'] -ceq 'Windows Error Reporting 1001 about a program' -and $field['Field'] -ceq 'P1')
+            if ($isReportedProgram -and $value -imatch '\A(svchost\.exe)_(.+)\z') {
                 $value = $Matches[1] + ' (read as service ' + $Matches[2] + ')'
             }
             if ($field['Field'] -ceq $ReturnCode['Field'] -and $ReturnCode['RecordKinds'] -ccontains $field['RecordKind']) {

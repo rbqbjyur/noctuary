@@ -99,6 +99,11 @@ function New-EventLogOutput {
         # record, and the RecordNumber of each.
         $fileOutput['LiveLines'] = [long]0
         $fileOutput['LiveNumbers'] = New-Object 'System.Collections.Generic.HashSet[long]'
+        # Which record numbers the log holds, by its chunks, those of records
+        # the filter dropped with them: runs of them, @{ First; End }, End the
+        # one after the last. A number in none of them is of a record that is
+        # gone; one in a run with no line is of an event no run reads.
+        $fileOutput['NumbersHeld'] = @()
         # By EvtxECmd's console, of the log's records written out or not, bar
         # those recovered (Add-EventLogOutcome): how many, hidden ones and the
         # one the file is cut in left out, and the first and last time.

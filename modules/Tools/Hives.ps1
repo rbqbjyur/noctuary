@@ -33,7 +33,7 @@ $HiveKinds = @(
 
 # The facts whose values are dated by their key's last write alone, so that two
 # readings of a hive with another last write hold two states of them.
-$KeyTimedFacts = @('RunMRU', 'RecentDocs', 'TypedPaths', 'WordWheelQuery', 'Reading Locations', 'Paint Recent File List')
+$KeyTimedFacts = @('RunMRU', 'RecentDocs', 'TypedPaths', 'WordWheelQuery', 'Reading Locations', 'Paint Recent File List', 'MountPoints2')
 
 # The facts whose values are read and kept, and make no row in this build: they
 # are counted as such (Add-RowlessValueCount). A fact goes from here to

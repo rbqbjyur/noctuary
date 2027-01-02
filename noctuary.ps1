@@ -52,7 +52,9 @@
     into a row, put down to an account where the records or the active
     windows allow it, tested against the indicators and rated. Rows a noise
     rule names go to the noise file. The run folder then holds the timeline,
-    the noise file, the accounts output, its noise file and the overview, as
+    the noise file, the accounts output, its noise file, the autostart
+    entries output (what starts a program at a start of Windows or a logon,
+    bar services and scheduled tasks), its noise file and the overview, as
     CSV, as JSON Lines and as two ODS workbooks for LibreOffice Calc, the
     noise files in the second; one of these forms, or several.
 
@@ -237,7 +239,8 @@
     file. Never prompted for.
 .PARAMETER Ods
     Also write the outputs as two workbooks for LibreOffice Calc:
-    <host>_noctuary.ods (overview, timeline, accounts) and <host>_noise.ods.
+    <host>_noctuary.ods (overview, timeline, accounts, programs, files and
+    autostart entries) and <host>_noise.ods.
     An output with more rows than Calc opens goes on in further sheets.
 .PARAMETER JsonLines
     Also write the outputs in the JSON Lines form.
@@ -920,6 +923,7 @@ try {
 
     # The starts that the openings of files belong to
     Invoke-RunStep 'tying the openings to the starts' { Invoke-OpeningStart -Run $Run }
+    Invoke-RunStep 'tying the autostart entries to the starts' { Invoke-AutostartStart -Run $Run }
 
     # Last of the rows: every other one, of any time, has to be known.
     Invoke-RunStep 'finding the programs no row names' { Invoke-UnnamedProgram -Run $Run }
@@ -960,6 +964,7 @@ try {
     Invoke-RunStep 'testing the case indicators on the programs' { Invoke-ProgramIndicator -Run $Run }
     Invoke-RunStep 'testing the indicators on the programs' { Invoke-ProgramSign -Run $Run }
     Invoke-RunStep 'testing the case indicators on the files' { Invoke-FileIndicator -Run $Run }
+    Invoke-RunStep 'testing the indicators on the autostart entries' { Invoke-AutostartSign -Run $Run }
 
     # Stage 2: 2-correlator
     Invoke-RunStep 'testing conditions over several actions' { Invoke-ConditionGroup -Run $Run }
@@ -989,6 +994,9 @@ try {
     # Last of the steps on the rows, so that each of them met an action once
     Invoke-RunStep 'pairing the first and last rows' { Invoke-RowPair -Run $Run }
 
+    # Once a disk's removal has its row, which is asked at its own time
+    Invoke-RunStep 'attributing the USB disks' { Invoke-UsbDiskAttribution -Run $Run }
+
     # Stage 2: 5-csv
     Invoke-RunStep 'counting the rows' { Invoke-RowCount -Run $Run }
     # Stage 3: 5-csv/one-walk, 5-jsonlines
@@ -1002,6 +1010,7 @@ try {
     Invoke-RunStep 'writing the accounts output' { Invoke-AccountsOutput -Run $Run }
     Invoke-RunStep 'writing the programs output' { Invoke-ProgramsOutput -Run $Run }
     Invoke-RunStep 'writing the files output' { Invoke-FilesOutput -Run $Run }
+    Invoke-RunStep 'writing the autostart entries output' { Invoke-AutostartOutput -Run $Run }
 
     # The files of long values, as late as the grades allow
     Invoke-RunStep 'checking the value files' { Invoke-ValueFileCheck -Run $Run }

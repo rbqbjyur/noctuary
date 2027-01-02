@@ -21,10 +21,10 @@ $InformationPreference = 'SilentlyContinue'
 foreach ($used in 'Common', 'Knowledge', 'Host', 'Rows') {
     Import-Module -Name ([WildcardPattern]::Escape((Join-Path (Split-Path -Parent $PSScriptRoot) "$used/$used.psm1"))) -DisableNameChecking
 }
-foreach ($part in 'CommandLineSigns', 'Config', 'Correlator', 'Criticality', 'Indicators', 'Noise', 'OrdinaryForms', 'PathSigns', 'Techniques') { . (Join-Path $PSScriptRoot "$part.ps1") }
+foreach ($part in 'AutostartSigns', 'CommandLineSigns', 'Config', 'Correlator', 'Criticality', 'Indicators', 'Noise', 'OrdinaryForms', 'PathSigns', 'Techniques') { . (Join-Path $PSScriptRoot "$part.ps1") }
 
 Export-ModuleMember -Function @(
-    'Copy-CaseIndicatorFile', 'Format-KindList', 'Get-HostNoiseRule', 'Get-NoiseContextText', 'Get-UntestedCaveat', 'Invoke-ConditionGroup'
+    'Copy-CaseIndicatorFile', 'Format-KindList', 'Get-HostNoiseRule', 'Get-NoiseContextText', 'Get-UntestedCaveat', 'Invoke-AutostartSign', 'Invoke-ConditionGroup'
     'Invoke-FileIndicator', 'Invoke-IndicatorTest', 'Invoke-MatchOrder', 'Invoke-NoiseRule', 'Invoke-ProgramIndicator', 'Invoke-ProgramSign', 'Invoke-RowCriticality', 'Invoke-RowTechnique'
 ) -Variable @(
     'DescriptorSignLength', 'FieldWords', 'FolderNotKnownReason', 'RunBoxSignCaveat'

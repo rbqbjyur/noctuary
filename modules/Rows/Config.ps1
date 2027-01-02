@@ -146,6 +146,10 @@ $ActionPeriods = @(
     @{ Action = 'program used in a period'; EndKinds = @(); EndLabel = ''; TwoRows = $true }
     @{ Action = 'network logon'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
     @{ Action = 'process created'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
+    @{ Action = 'USB disk connected'; EndLabel = 'Removed'; TwoRows = $true
+       EndKinds = @('Partition 1006 where a USB disk was removed', 'USB disk last removed, by the registry') }
+    @{ Action = 'USB disk there at a start of Windows'; EndLabel = 'Removed'; TwoRows = $true
+       EndKinds = @('Partition 1006 where a USB disk there at a start of Windows was removed', 'USB disk last removed that was there at a start of Windows, by the registry') }
 )
 
 # What a row says that reaches past a bound of the date window (Get-PeriodCaveat).
@@ -233,6 +237,13 @@ $ProgramPathFields = @{
 # What the row of a task's run, or of a task that did not start, takes from the
 # task's creation or last change is marked by.
 $TaskChangeVia = 'task creation or change'
+
+# Why an update of a task, and the runs after it, are put down to the account that
+# its 140 names, as most likely (Find-LikelyChange). {}: the update's time.
+$LikelyChangeNotes = @{
+    Change = 'the record names the account, and the task''s next run was as another one'
+    Run = 'the record of the task''s last change ({}) names the account, and the next run was as another one'
+}
 
 # What the row of a service's start takes from the service's installation is
 # marked by, and why such a start is not determined (Find-ServiceInstall); {}:
