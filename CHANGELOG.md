@@ -384,6 +384,22 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     rules too, go by the host's own;
   - a start of `svchost.exe` that goes to noise says that the account of a BAM value on
     its row goes with it.
+- Some rows say more plainly what their records show; the rows themselves are the same:
+  - a request for a Kerberos ticket (Security 4768) reads `A Kerberos ticket-granting
+    ticket was requested for X from Y`, a check over NTLM (4776) `X's credentials were
+    checked over NTLM, from Y`. Both read `X's credentials were checked by the host
+    authoritative for them`. Neither says whether it was refused, which Details do;
+  - `A network logon by X$ from Y`, no longer `by account X$, whose name ends in $`;
+  - a clock change in the manner of the Windows Time service says by how much, and no
+    longer the two times, which stood there with no `Z`. Details have both;
+  - a built-in group was created or written `as SYSTEM` or `as ANONYMOUS LOGON`,
+    whichever the record gives, no longer `as SYSTEM or ANONYMOUS LOGON`;
+  - `The built-in account Administrator was disabled as SYSTEM, as Windows' setup does`,
+    no longer `The account Administrator of Windows' setup`, and Guest likewise;
+  - `The default member INTERACTIVE was added to the group Users as SYSTEM`, no longer
+    `The default member S-1-5-4 was added to a group as SYSTEM (Users)`;
+  - the noise rule `host of services with a made name used, by SRUM` is now called
+    `service host under a name that SRUM gives it`.
 - A service's start, and a start that timed out, is put down to the account that
   installed the service, where a record of that installation is tied to the start: it
   was `not determined`. The two are tied by the service's names, and an installation
