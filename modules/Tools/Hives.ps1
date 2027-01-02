@@ -16,15 +16,16 @@
 #                 aside
 #   HiveType    - the word RECmd's output has for the kind; its batch file's
 #                 can be another ($HiveBatchFileName)
-#   HoldsRuns   - whether a program's run, a look-up of one, or what a user
-#                 opened or chose comes from it: of a dirty one, what its transaction logs show that
-#                 RECmd did not apply is then a part read. The latest runs can
-#                 be in the logs alone: of four dirty SYSTEM hives read with
-#                 and without them, 7 to 21 of the 41 to 65 BAM values
-#                 differed, and no host fact (the project's own measure)
+#   HoldsRuns   - whether a program's run, a look-up of one, what a user
+#                 opened or chose, or an autostart entry comes from it: of a
+#                 dirty one, what its transaction logs show that RECmd did not
+#                 apply is then a part read. The latest runs can be in the logs
+#                 alone: of four dirty SYSTEM hives read with and without them,
+#                 7 to 21 of the 41 to 65 BAM values differed, and no host fact
+#                 (the project's own measure); so can an entry set last
 $HiveKinds = @(
     @{ NamePattern = '^SYSTEM$'; HiveType = 'System'; HoldsRuns = $true }
-    @{ NamePattern = '^SOFTWARE$'; HiveType = 'Software'; HoldsRuns = $false }
+    @{ NamePattern = '^SOFTWARE$'; HiveType = 'Software'; HoldsRuns = $true }
     @{ NamePattern = '^SECURITY$'; HiveType = 'Security'; HoldsRuns = $false }
     @{ NamePattern = '^NTUSER\.DAT$'; HiveType = 'NtUser'; HoldsRuns = $true }
     @{ NamePattern = '^UsrClass\.dat$'; HiveType = 'UsrClass'; HoldsRuns = $true }
@@ -36,8 +37,8 @@ $HiveKinds = @(
 $KeyTimedFacts = @('RunMRU', 'RecentDocs', 'TypedPaths', 'WordWheelQuery', 'Reading Locations', 'Paint Recent File List', 'MountPoints2')
 
 # The facts whose values are read and kept, and make no row in this build: they
-# are counted as such (Add-RowlessValueCount). A fact goes from here to
-# $RecordUses once a reader makes rows of it.
+# are counted as such (Add-RowlessValueCount). A fact leaves the list once a
+# reader makes rows of it, or the lines of an output, as of the autostart entries.
 $FactsWithNoRow = @('recent items', 'Paint Recent File List')
 
 # A plugin's error line as the Warnings have it: the plugin, and what it says. It
