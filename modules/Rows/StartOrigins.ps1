@@ -461,7 +461,7 @@ function Find-StartOrigin {
 
 function Add-StartOrigin {
     # Puts on the row of each program's start what Find-StartOrigin found of it,
-    # with its caveats: PutDownBy with the cross-reference, or why there is none, a
+    # with its caveats: PutDownBy with the cross-reference and its NamedBy, or why there is none, a
     # service's in -NotTied by the Id of the row's first record; or NamedBy, whose
     # record is cited where the row has it neither as its own nor cited already.
     # -StartActions: the kinds of action that are a program's start, or an
@@ -496,7 +496,10 @@ function Add-StartOrigin {
             $row['PutDownBy'] = $origin['Via']
             $counts['Rows']++
             if ($origin['OrderNotTold']) { $counts['NotTold']++ }
-            if ($null -ne $origin['Entry']) { Add-RowCrossReference -Row $row -Entry $origin['Entry'].Clone() }
+            if ($null -ne $origin['Entry']) {
+                Add-RowCrossReference -Row $row -Entry $origin['Entry'].Clone()
+                $row['NamedBy'] = $origin['Entry']['NamedBy']
+            }
             elseif ($origin['Via'] -ceq $TaskChangeVia) { $row['TaskChangeNotTold'] = $origin['OrderNotTold'] }
             else { $NotTied[$row['Records'][0]['Id']] = $origin['NotTied'] }
         }

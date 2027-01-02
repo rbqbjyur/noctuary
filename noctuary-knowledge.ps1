@@ -3624,9 +3624,12 @@ $ActionTraces = @(
 # $IdentifierValues tie nothing, '' for none. BeforeLeftField: a time field of
 # the left record the right one's time must be strictly before, '' for none.
 # NotAcross: a kind of action that cuts the tie where it lies between, '' for
-# none. WindowSeconds: the furthest apart the two may be, both ends in; -1, no
-# limit, for an identifier alone. SameBoot: only inside one boot. SameAccount:
-# @(), or where the two must not name two accounts the process ran as, or two
+# none. WindowSeconds: the furthest apart the two may be, whichever is first,
+# both ends in; -1, no limit, for an identifier alone. BeforeSeconds: only in a
+# row whose left record may not be so far before the right one: how far it may,
+# the end in; a row without it has WindowSeconds on both sides. SameBoot: only
+# inside one boot. SameAccount: @(), or where the two must not name two
+# accounts the process ran as, or two
 # users whose hives they are from, four names: the left record's kind and field
 # that give the SID or the user's folder, then the right one's; a record that
 # is not of that kind names none. SoleCandidate: ties a right record only where
@@ -4154,7 +4157,7 @@ $JoinRules = @(
        LeftKind = 'Security 4688'; LeftField = 'NewProcessName'; LeftTime = 'TimeCreated'
        RightKind = 'RecentApps entry'; RightField = 'Program'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; BeforeSeconds = 0.1; SameBoot = $false; SameAccount = @()
        AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
@@ -4181,7 +4184,7 @@ $JoinRules = @(
        LeftKind = 'Security 4688'; LeftField = 'NewProcessName'; LeftTime = 'TimeCreated'
        RightKind = 'UserAssist value'; RightField = 'Program'; RightTime = 'LastRunTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; BeforeSeconds = 0.1; SameBoot = $false; SameAccount = @()
        AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
@@ -4190,7 +4193,7 @@ $JoinRules = @(
        LeftKind = 'Sysmon 1'; LeftField = 'Image'; LeftTime = 'UtcTime'
        RightKind = 'RecentApps entry'; RightField = 'AppPath'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; BeforeSeconds = 0.1; SameBoot = $false; SameAccount = @()
        AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
@@ -4199,7 +4202,7 @@ $JoinRules = @(
        LeftKind = 'Sysmon 1'; LeftField = 'Image'; LeftTime = 'UtcTime'
        RightKind = 'RecentApps entry'; RightField = 'Program'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; BeforeSeconds = 0.1; SameBoot = $false; SameAccount = @()
        AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
@@ -4208,7 +4211,7 @@ $JoinRules = @(
        LeftKind = 'Prefetch run'; LeftField = 'FullPath'; LeftTime = 'RunTime'
        RightKind = 'RecentApps entry'; RightField = 'AppPath'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; BeforeSeconds = 0.1; SameBoot = $false; SameAccount = @()
        AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
@@ -4217,7 +4220,7 @@ $JoinRules = @(
        LeftKind = 'Security 4688'; LeftField = 'NewProcessName'; LeftTime = 'TimeCreated'
        RightKind = 'RecentApps entry'; RightField = 'AppPath'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; BeforeSeconds = 0.1; SameBoot = $false; SameAccount = @()
        AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
@@ -4226,7 +4229,7 @@ $JoinRules = @(
        LeftKind = 'Prefetch run'; LeftField = 'FullPath'; LeftTime = 'RunTime'
        RightKind = 'RecentApps entry'; RightField = 'Program'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; BeforeSeconds = 0.1; SameBoot = $false; SameAccount = @()
        AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
@@ -4244,7 +4247,7 @@ $JoinRules = @(
        LeftKind = 'Prefetch run'; LeftField = 'FullPath'; LeftTime = 'RunTime'
        RightKind = 'UserAssist value'; RightField = 'Program'; RightTime = 'LastRunTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; BeforeSeconds = 0.1; SameBoot = $false; SameAccount = @()
        AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
@@ -4262,7 +4265,7 @@ $JoinRules = @(
        LeftKind = 'Sysmon 1'; LeftField = 'Image'; LeftTime = 'UtcTime'
        RightKind = 'UserAssist value'; RightField = 'Program'; RightTime = 'LastRunTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; BeforeSeconds = 0.1; SameBoot = $false; SameAccount = @()
        AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred

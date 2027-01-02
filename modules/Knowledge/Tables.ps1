@@ -13,6 +13,8 @@
 #            no Fields)
 #   Fields - each field the table or each row must hold, and its type:
 #            'string', 'string-or-null', 'integer', 'integer-or-null',
+#            'number-or-left-out' (a whole number or a fraction, where the row
+#            has the field, which it need not; of a table of rows alone),
 #            'boolean', 'string-list' (an array of strings, @() too), 'string-table'
 #            (a hashtable of strings to strings, @{} too), 'clauses' (what
 #            a record's values must be: Get-TableRowProblem), or
@@ -247,7 +249,7 @@ $TableShapes = @{
             Compare = 'one of: equal, none, number, next number, account name, program path, address'
             Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every, last by record number'
             BeforeLeftField = 'string'; NotAcross = 'string'
-            WindowSeconds = 'integer'; SameBoot = 'boolean'; SameAccount = 'string-list'; AlsoEqual = 'string-list'
+            WindowSeconds = 'integer'; BeforeSeconds = 'number-or-left-out'; SameBoot = 'boolean'; SameAccount = 'string-list'; AlsoEqual = 'string-list'
             SoleCandidate = 'boolean'; LeftLogReachesBack = 'boolean'; MeasuredAsWritten = 'boolean'
             BothWays = 'boolean'; Candidate = 'boolean'
             ShownOn = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
@@ -351,7 +353,7 @@ $TableShapes = @{
     AttributionFields = @{
         Form   = 'rows'
         Fields = @{
-            Action = 'string'; RecordKind = 'string'; Field = 'string'; RequesterField = 'string'; SidBegins = 'string-list'; DecidedBy = 'string'
+            Action = 'string'; RecordKind = 'string'; Field = 'string'; RequesterField = 'string'; SidBegins = 'string-list'; Caveat = 'string'; DecidedBy = 'string'
         }
     }
     NotDeterminedActions = @{
@@ -365,6 +367,7 @@ $TableShapes = @{
     }
     GivenAccounts = @{ Form = 'rows'; Fields = @{ Field = 'string'; Form = 'one of: qualified name, SID'; RecordKinds = 'string-list'; DecidedBy = 'string' } }
     ServiceAccountFields = @{ Form = 'strings' }
+    UncountedHeaderKinds = @{ Form = 'strings' }
     DefenderSettings = @{
         Form   = 'rows'
         Fields = @{ Test = 'one of: equals, below'; Name = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
@@ -725,7 +728,8 @@ $TableShapes = @{
 # follow: none where the text does not end so. The event's name is the value
 # before the response, known by its English words. The first parameter follows
 # the cabinet's ID, and is taken for the events whose first parameter names a
-# program, which its version follows. Of a failed update or servicing the
+# program, which its version follows, or an app's package by its full name,
+# which the app's ID in it follows. Of a failed update or servicing the
 # parameter that names who asked is taken (P1, P8 or P10, by the event), where
 # it is one that the kinds of record ask for and every value before it has its
 # own form: EvtxECmd leaves an empty value out, so a count alone would not tell
@@ -775,7 +779,7 @@ $DataParts = @(
     @{ RecordKind = 'Windows Error Reporting 1001'; Field = 'Data'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
        Patterns = @(
            '\A(?<Rest>)(?:\d+, ){1,2}(?:(?<EventName>StoreAgent(?:ScanForUpdatesFailure0|DownloadFailure1|InstallFailure1)), Not available, \d+, (?<P1>Update;(?:[^,]|,(?! ))*), [0-9A-Fa-f]{8}|(?<EventName>WindowsUpdateFailure3), Not available, \d+, \d+(?:\.\d+){3}, [0-9A-Fa-f]{8}, [0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}, \w+, \d+, \d+, [0-9A-Fa-f]+, (?<P8>AutomaticUpdates|UpdateOrchestrator|Update;(?:[^,]|,(?! ))*), \{[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}|(?<EventName>CbsPackageServicingFailure2), Not available, \d+, \d+(?:\.\d+){3}, [^,]+, \d+(?:\.\d+){3}, [^,]+, [^,]+, [0-9A-Fa-f]{8}, [^,]+, [^,]+, [^,]+, (?<P10>WindowsUpdateAgent|FodHelper\(LanguageFeaturesOnDemand\))(?=, \s*(?:\\\\\?\\)?[A-Za-z]:\\)), (?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
-           '\A(?<Rest>)(?:.*?, )?(?<EventName>(?i:APPCRASH|BEX|BEX64|CLR20r3|AppHangB1|RADAR_PRE_LEAK_64|RADAR_PRE_LEAK_WOW64|crashpad_log|SkyDriveClientError|FaultTolerantHeap|MSHTMLLAYOUTHARDASSERT)), Not available, \d+, (?<P1>.+?), (?=\d+(?:\.\d+){3}(?:,? |\z))(?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
+           '\A(?<Rest>)(?:.*?, )?(?:(?<EventName>(?i:APPCRASH|BEX|BEX64|CLR20r3|AppHangB1|RADAR_PRE_LEAK_64|RADAR_PRE_LEAK_WOW64|crashpad_log|SkyDriveClientError|FaultTolerantHeap|MSHTMLLAYOUTHARDASSERT)), Not available, \d+, (?<P1>.+?), (?=\d+(?:\.\d+){3}(?:,? |\z))|(?<EventName>(?i:MoAppCrash|MoAppHang|MoAppHangXProc)), Not available, \d+, (?<P1>[^,_ ]+_\d+(?:\.\d+){3}_[^,_ ]+_[^,_ ]*_[^,_ ]+), (?=praid:))(?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
            '\A(?<Rest>)(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z'
        ) }
     @{ RecordKind = 'PowerShell 4103'; Field = 'ContextInfo'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
@@ -1188,7 +1192,7 @@ function Get-TableRowProblem {
     $names = @($Fields.Keys | Sort-Object)
     $types = @(foreach ($name in $names) {
         if ($Fields[$name] -like 'one of: *') { 'one of' }
-        elseif ('string', 'string-or-null', 'integer', 'integer-or-null', 'boolean', 'string-list', 'string-table' -ccontains $Fields[$name]) { $Fields[$name] }
+        elseif ('string', 'string-or-null', 'integer', 'integer-or-null', 'number-or-left-out', 'boolean', 'string-list', 'string-table' -ccontains $Fields[$name]) { $Fields[$name] }
         elseif ($StatesConditions -and $Fields[$name] -ceq 'clauses') { 'clauses' }
         else { throw ('$TableShapes names a field type it does not define: ''{0}''' -f $Fields[$name]) }
     })
@@ -1209,6 +1213,7 @@ function Get-TableRowProblem {
         for ($i = 0; $i -lt $names.Count; $i++) {
             $value = $row[$names[$i]]
             if ($null -eq $value -and -not $row.ContainsKey($names[$i])) {
+                if ($types[$i] -ceq 'number-or-left-out') { continue }
                 'table {0} row {1} field {2}: missing' -f $TableName, $rowNumber, $names[$i]
                 continue
             }
@@ -1219,6 +1224,7 @@ function Get-TableRowProblem {
             elseif ($type -ceq 'string-or-null') { $right = $null -eq $value -or $value -is [string] }
             elseif ($type -ceq 'integer') { $right = $value -is [int] -or $value -is [long] }
             elseif ($type -ceq 'integer-or-null') { $right = $null -eq $value -or $value -is [int] -or $value -is [long] }
+            elseif ($type -ceq 'number-or-left-out') { $right = $value -is [double] -or $value -is [int] -or $value -is [long] }
             elseif ($type -ceq 'boolean') { $right = $value -is [bool] }
             elseif ($type -ceq 'string-table') { $right = Test-StringTable -Value $value }
             else {
@@ -1578,6 +1584,9 @@ function Test-TableReference {
                 }
             }
             if ($tableName -cne 'JoinRules') { continue }
+            if ($row.ContainsKey('BeforeSeconds') -and ($row['Order'] -cne 'any' -or $row['BeforeSeconds'] -lt 0 -or $row['BeforeSeconds'] -gt $row['WindowSeconds'])) {
+                $problems.Add(('{0} field BeforeSeconds: from 0 to WindowSeconds, with no order' -f $where))
+            }
             if ($row['MeasuredAsWritten'] -and ($row['Order'] -cne 'any' -or $row['BeforeLeftField'] -cne '' -or $row['NotAcross'] -cne '')) {
                 $problems.Add(('{0} field MeasuredAsWritten: goes with no order, BeforeLeftField or NotAcross' -f $where))
             }

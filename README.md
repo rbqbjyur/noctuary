@@ -323,7 +323,7 @@ The timeline's columns:
 | Criticality | `1 critical` to `5 informational`, or `6 not stated` |
 | Host | The host; for an action between hosts, `source > destination` |
 | Account | The account the action is put down to |
-| Attribution | `definitive`, `active window (W12)` or `not determined (reason)` |
+| Attribution | `definitive`, `most likely (reason)`, `active window (W12)` or `not determined (reason)` |
 | Tactics | ATT&CK tactics, first the one the action serves (inferred from the record where ATT&CK lists a technique under several); `not told` first where the record does not show which, `not stated` where it is not known |
 | Descriptor | What happened, in one phrase. A program is named by its file name, or by its whole path where the folder is part of what matched; Details have the path. |
 | Details | The values that matter, one per line |
@@ -398,7 +398,9 @@ The aim is the account a responder would hold responsible, in this order:
   the logs hold that change. It is never put down to the account it ran as, nor to one
   that asked for the run to be stopped. A task that did not start is put down to whoever
   created or last changed it where a record of that change names them, else it is
-  `not determined`.
+  `not determined`. A change that only TaskScheduler 140 shows, and the runs after it,
+  are put down to the user it names, `most likely`, where the task's next run was as
+  another account; else the change is `not determined`.
 - A service's start, or a start that timed out, is put down to whoever installed the
   service, where the logs hold the System 7045 of that installation; the two are tied
   by the service's names. It is `not determined` where no record of the installation
@@ -501,8 +503,9 @@ logons and says how many of them are in the window.
   any release that was go there. A run stays where:
   - it has an indicator match;
   - the last the logs show of the task before the run is its creation, or a change that
-    Security 4698 or 4702 puts down to an account not Windows' own. A change that only
-    TaskScheduler 140 shows does not keep the run;
+    Security 4698 or 4702 puts down to an account not Windows' own, or TaskScheduler
+    140 to a user as most likely. Any other change that only a 140 shows does not keep
+    the run;
   - the order of the run and the task's changes cannot be told;
   - somebody asked for the run to be stopped.
 

@@ -207,8 +207,10 @@ reach.
   input shows of the task before it is its creation, or a change by an account
   that is not Windows' own, as the run is put down to that change (ADR 0011),
   and where the order of the run and the task's changes cannot be told. A
-  change that names nobody does not keep it, since Windows changes such tasks
-  by itself, nor does a person's earlier creation or change once an update that
+  change most likely made by a user's account (ADR 0011) keeps it too (added
+  2027-01-01). A change that names nobody does not keep it, since Windows
+  changes such tasks by itself, nor does a person's earlier creation or
+  change once an update that
   names nobody, or by Windows' own account, has followed; each has its own row.
   The rule's caveat says what it cannot tell: who started the run, its
   arguments, and the file or class behind the action (added 2026-12-28).

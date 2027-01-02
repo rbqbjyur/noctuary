@@ -11,6 +11,7 @@ namespace Noctuary.Helpers {
     using System.Text.RegularExpressions;
 
     internal sealed class DetailLabels {
+        private const string HeaderSidField = "Header/UserId";
         private static readonly Regex breaksAndTabs = new Regex(@"[\r\n\t]+");
         private static readonly char[] breaks = { '\r', '\n' };
         private readonly DetailTables tables;
@@ -30,6 +31,7 @@ namespace Noctuary.Helpers {
                 if (detail.Field.StartsWith(RowDetails.PayloadLabel, StringComparison.Ordinal)) { detail.Field = detail.Field.Substring(RowDetails.PayloadLabel.Length); }
                 AddMeaning(detail, said, logonsType, rowTicks);
             }
+            foreach (Detail detail in details) { NameHeaderSid(detail, details, rowTicks); }
             Dictionary<string, string> openLabelOf = FindOpenLabels(records);
             string endLabel;
             KeptRecord end = FindEnd(actions, records, out endLabel);
@@ -77,6 +79,44 @@ namespace Noctuary.Helpers {
                 detail.Value = words + " (" + detail.Value + ")";
             }
             detail.Value += typeInLogon;
+        }
+
+        // The SID in a record's header has its account's name at the row's time before
+        // it, where the Details do not name that account yet.
+        private void NameHeaderSid(Detail detail, List<Detail> details, long rowTicks) {
+            if (detail.Field != HeaderSidField) { return; }
+            string name = tables.NameOfSid.Find(detail.Value, rowTicks);
+            if (name == null || HasAccount(details, detail.Value, name)) { return; }
+            detail.Sid = detail.Value;
+            detail.Value = name + " (" + detail.Value + ")";
+        }
+
+        // Whether the Details name the account of that SID: by that name, before the
+        // SID elsewhere, or as the record that gives the SID names it, which for
+        // SYSTEM's can be the computer's account.
+        private bool HasAccount(List<Detail> details, string sid, string name) {
+            foreach (Detail detail in details) {
+                if (detail.Sid == sid) { return true; }
+                DetailTables.FieldRole role = FindAccountRole(detail);
+                if (role == null) { continue; }
+                if (IsName(role) && PowerShellValue.IsSameInAnyCase(detail.Value, name)) { return true; }
+                if (role.Form != "SID" || detail.Value != sid) { continue; }
+                foreach (Detail other in details) {
+                    if (other.RecordKind != detail.RecordKind || other.Via != detail.Via) { continue; }
+                    DetailTables.FieldRole beside = FindAccountRole(other);
+                    if (beside != null && beside.Side == role.Side && IsName(beside)) { return true; }
+                }
+            }
+            return false;
+        }
+
+        private static bool IsName(DetailTables.FieldRole role) { return role.Form == "name" || role.Form == "qualified name"; }
+
+        // What a value's field says of an account, null for a field that names none.
+        private DetailTables.FieldRole FindAccountRole(Detail detail) {
+            List<DetailTables.FieldRole> roles;
+            if (!tables.FieldRoles.TryGetValue(detail.RecordKind, out roles)) { return null; }
+            return roles.Find(delegate(DetailTables.FieldRole role) { return role.Party == "account" && role.Field == detail.Field; });
         }
 
         // ConvertTo-HexadecimalCode.

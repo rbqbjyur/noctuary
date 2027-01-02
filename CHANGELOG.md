@@ -174,6 +174,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   to the user in the header of its record, in place of `not determined`. With one of
   Windows' own accounts there, or none, it is as before, and so are a failed
   installation and a software update.
+- A WinRM client's session or failed request (WinRM 6, 142, 161) is put down to the
+  user in the header of its record, with a caveat that this shows whose program asked,
+  in place of the accounts active then or `not determined`. With any other account
+  there it is as before.
 - A start of Windows' own LogonUI.exe, MpCmdRun.exe or WmiPrvSE.exe that Prefetch
   alone shows is `not determined`, in place of the accounts active then: Windows
   runs these under its own accounts as a rule, and who set the start off is not
@@ -253,6 +257,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   place of a row of its own that read `not determined`. Details give the account the
   140 names as `User given (via task update)`: it is not shown to be who updated the
   task, and nothing is put down to it.
+- Attribution has a fourth form, `most likely (reason)`. A scheduled task's change that
+  only TaskScheduler 140 shows is put down so to the user it names, where the task's next
+  run was as another account and the task was not made, changed or deleted in between.
+  The task's runs until its next change, and the programs they start, go to that user
+  too, and such a run is no noise. All of these were `not determined`. That the 140 then
+  names who made the change is inferred, from `schtasks /change` on Windows Server 2022.
 - Refused logons from one address have a row for each account: an attempt for another
   account in between no longer ends the row, so an unbroken run stands as one. Rows
   from one address can now overlap in time.
@@ -316,6 +326,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Windows folder, with their number and their paths. A file elsewhere, one in the
   Windows folder's `Temp`, one recorded alone and one with an indicator match keep a
   row of their own. The overview counts the entries beside the rows.
+- The row of a Windows error report names the program after the event's name, for the
+  events whose first parameter is one: `A Windows Error Reporting report was created:
+  APPCRASH of a.exe`. The report of a packaged app that crashed or hung (`MoAppCrash`,
+  `MoAppHang`, `MoAppHangXProc`) names no program, so its row names the app's package:
+  `MoAppHang of app package <full name>`. Details now give that package as `P1` where the
+  record's values have no names too, and a case indicator that is that full name meets
+  such a row. The row of any other event reads as before.
 - A program's path in the Descriptor is its file name: `Process a.exe was created from
   explorer.exe`. Details have the whole path, now on every such row. The Descriptor
   keeps the path where the folder is what an indicator or a known normal case tests, or
@@ -325,6 +342,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   a.exe was running as WKS07\anna`. It was `WKS07\anna (S-1-5-21-...)`, which Details
   keep. Where the input gives no name, the SID stays. A case indicator meets such a row
   by the account's name as well as by its SID.
+- The SID in an event's header has its account's name before it in Details, where the
+  input gives one and no other entry there names the account: `Record header user SID:
+  WKS07\anna (S-1-5-21-...)`, and so under `Acting account SID`. It was the SID alone.
+  The row's Account, Attribution and indicator matches are as before.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files
@@ -615,11 +636,17 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Where Windows started with its clock ahead and the clock was then set back, a record
   of the boot could be taken for one from before the stop, hours early and in no known
   boot: its time was on the clock twice, once while Windows was not running. That time
-  is no longer considered. A Remote Desktop disconnect there now ends its user's active
-  window, where rows of the days after it named that user, and fewer rows have the
-  caveat that the clock was set back over their time.
+  is no longer considered for an event, a run in Prefetch or BAM, or, from two minutes
+  after the stop on, a use in SRUM; a registry key's or a file's time can lie there. A
+  Remote Desktop disconnect there now ends its user's active window, where rows of the
+  days after it named that user, and fewer rows have the caveat that the clock was set
+  back over their time.
 - In logs other than the System log, a time the clock was set back over by less than
   five minutes can now be settled by the order the log was written in.
+- A start no longer takes a launch of its program that was asked for more than 0.1 s
+  after it. It did up to 5 s after, and could then be put down to that launch's user
+  as `definitive`. The launch is now a row of its own, or goes to a start that
+  follows it within 5 s, as before.
 - Where the clock was set back over a launch asked for in the shell, its records in
   UserAssist and RecentApps and the start it asked for are one row. They were two or
   three, each launch's with the caveat that it may be the same action as another row,
@@ -632,6 +659,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   was active, the accounts output has those windows, and records of one boot are
   joined there as in the current logs. No boot, logon session or window reaches over
   the upgrade. `run.log` and the overview's `clock` say what that log gave.
+- A row whose time has more than one place on the host's clock, or a run of refused
+  logons, took its reason for naming nobody from one of those times alone. `no dated
+  Security 4624, 4634 or 4647 read from before this time` now stands only where that
+  holds at each of them, and `its boot is not established` only where none is in a known
+  boot; else it is `no active window contains its time` or, where only other accounts
+  were active, that the account the program ran as was not.
 - A Prefetch run of a program its file lists in `WinSxS`, as `dllhost.exe` and
   `RuntimeBroker.exe` on Windows 11 25H2, stands on the row of its start (4688,
   Sysmon 1), which names the program in `System32`. It was a second row of that start,

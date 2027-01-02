@@ -268,9 +268,10 @@ searching, not reading, so it takes no time on row heights or colour
   account that acted, with an account acted on, or one a process runs
   as, in Details (reworded 2026-12-21: it had read "the accounts that
   acted", which for a logon could be taken as the requesting account,
-  often the computer's). `Attribution` is `definitive`, `active window
+  often the computer's). `Attribution` is `definitive`, `most likely
+  (...)` with its reason (added 2027-01-01), `active window
   (W12; W15)` naming the accounts output's active windows, or `not
-  determined (...)`; which of the three a row gets is under
+  determined (...)`; which of them a row gets is under
   "Attribution" below. `Tactics` and `Techniques` give each ID with its
   name, techniques strongest first; Tactics gives first the tactic the
   row's strongest technique serves in its action, then the row's other
@@ -337,7 +338,12 @@ searching, not reading, so it takes no time on row heights or colour
   by its SID; a group's member given so has its name before the SID,
   `name (SID)`, in Details too (added 2026-12-22, extended 2026-12-22),
   and its name alone in the Descriptor, as has the account a program ran
-  as; with no name known the SID stays there (amended 2026-12-31). A SID
+  as; with no name known the SID stays there (amended 2026-12-31). The
+  SID in an event's header has its account's name before it in Details
+  in the same way, unless another entry there names that account: it can
+  be the only account a row's records give. The name puts nobody in
+  Account: on many kinds of record that SID does not settle who acted
+  (added 2027-01-01). A SID
   that is part of a path, a key or a file's name is left as it is. A
   logon session's
   account has the name its logoff writes where that is another than the
@@ -470,7 +476,17 @@ searching, not reading, so it takes no time on row heights or colour
   nobody, with its time: the system updates tasks by itself. An update
   written with the task's creation counts as the creation (added
   2026-12-22), and its 140 stands on the creation's row (ADR 0012, added
-  2026-12-31). A service's start, a start that timed out and a driver's
+  2026-12-31). One case of an update that no 4702 shows is told: where its 140
+  names a user's account and the task's next run, its 100, was as another
+  one, with no creation, change or deletion of the task between, the update
+  and what follows from it (the runs until the next change, one that did not
+  start, a program they start) are put down to the account in the 140,
+  `most likely (...)`, never `definitive`. The knowledge base infers it from 4 changes, each
+  by schtasks /change with no account given, on staged hosts with Windows
+  Server 2022; a change of the account the task runs as was not read, and
+  could mislead it. A 140 that names the account the task then runs as tells
+  nothing (added 2027-01-01, the owner's decision of 2026-12-30).
+  A service's start, a start that timed out and a driver's
   load are likewise put down to whoever installed or last changed the
   service or driver, never to the accounts active then (added
   2026-12-22). A service's start takes the account of its installation,
@@ -571,7 +587,13 @@ searching, not reading, so it takes no time on row heights or colour
   was given. A script can install under the account of a user who did
   not act. One of Windows' own accounts there, or none, leaves the row
   `not determined (...)` (added 2026-12-31, the owner's decision of
-  2026-12-29). An account's lockout (4740) is Windows' own answer to refused
+  2026-12-29). So is a WinRM client's session or failed request (WinRM 6,
+  142 and 161) put down to the account in its record's header where that
+  is a user's: the account the asking program ran as, whichever account's
+  credentials it gave, which the row's caveat says is not that the person
+  did it. Any other account there changes nothing (the knowledge base,
+  inferred; added 2027-01-01).
+  An account's lockout (4740) is Windows' own answer to refused
   logons: where its record names one of Windows' own accounts as acting, as a
   rule SYSTEM under the computer's name, the row is `not determined (...)`,
   since the knowledge base does not hold a tie from the lockout to the
@@ -842,6 +864,14 @@ searching, not reading, so it takes no time on row heights or colour
   folder of that path, or a case indicator is that path. Which signs those are
   is read from their own tests. One that tests the file's name alone, as the
   one of PsExec does, leaves the name.
+- **What an error report is about** (added 2027-01-02). The Descriptor of a
+  Windows error report has, after the event's name, its first parameter where
+  the knowledge base holds that this is a program's file name for that event
+  (`APPCRASH of a.exe`), a service host worded as in a crash's row, or the
+  full name of an app's package, which is said to be one (`MoAppHang of app
+  package <full name>`): such a report names no program, and the crash or the
+  hang it is of, where the input has it, names it in Details. For any other
+  event the first parameter can be anything, so the event's name stands alone.
 - **Line breaks.** Only Details holds them, written CR LF; every other
   cell is one line, its values joined by `; `, and the Descriptor says
   what happened on that line, a value longer than 300 characters cut
@@ -1189,6 +1219,13 @@ searching, not reading, so it takes no time on row heights or colour
   other's time takes none of its windows, and its row says that its boot
   is not established. A row that no active window contains says whether
   its time lies before that log or between the two (added 2026-12-30).
+  Of a row with several times it can be, or of several attempts, each
+  reason is given only where it holds at every one: that no logon record was
+  read from before, or that its boot is not established, which says
+  `no System log reaches it` where one time lies before the log in
+  `Windows.old` and another after it. Else the row says that no active
+  window contains its time, or that the account its program ran as was not
+  active then (added 2027-01-02).
   The logon records written beside a reconnect, a switch back or an
   unlock begin no logon session, and nor does a logon whose logon ID
   recurs from one session to the next, so that no end can be tied to

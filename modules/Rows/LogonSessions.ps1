@@ -23,6 +23,9 @@ $CreatorSubjectReleases = @(
 # who acted nor whose the action was. With them the accounts below, whose part
 # in the action is not held: Field, in the Form of $FieldRoles, of RecordKinds.
 $ServiceAccountFields = @('ServiceAccount', 'ServiceName', 'ServiceSid')
+# The kinds whose record's header is read by $AttributionFields alone: one of
+# Windows' own there puts no row down to nobody.
+$UncountedHeaderKinds = @('WinRM 6', 'WinRM 142', 'WinRM 161')
 $GivenAccounts = @(
     @{ Field = 'Header/UserId'; Form = 'SID'; RecordKinds = @('Kernel-General 1'); DecidedBy = 'ADR 0011' }
     @{ Field = 'Operation_TemporaryEssStarted/User'; Form = 'qualified name'; RecordKinds = @('WMI-Activity 5860'); DecidedBy = 'ADR 0011' }
@@ -137,10 +140,14 @@ function Invoke-LogonSession {
 function Get-CountedAccountField {
     # The fields whose accounts, where every one is Windows' own, put a row that
     # names nobody as acting down to nobody: rows in $FieldRoles' form, those of
-    # an account there bar -ServiceAccountFields, and those of -GivenAccounts, of
-    # Side 'given'. Pure.
+    # an account there bar -ServiceAccountFields and the header's of
+    # $UncountedHeaderKinds, and those of -GivenAccounts, of Side 'given'. Pure.
     param([object[]]$FieldRoles, [object[]]$GivenAccounts, [string[]]$ServiceAccountFields)
-    foreach ($role in $FieldRoles) { if ($role['Party'] -ceq 'account' -and $ServiceAccountFields -cnotcontains $role['Field']) { $role } }
+    foreach ($role in $FieldRoles) {
+        if ($role['Party'] -cne 'account' -or $ServiceAccountFields -ccontains $role['Field']) { continue }
+        if ($role['Field'] -ceq 'Header/UserId' -and $UncountedHeaderKinds -ccontains $role['RecordKind']) { continue }
+        $role
+    }
     foreach ($given in $GivenAccounts) {
         foreach ($kind in $given['RecordKinds']) { @{ RecordKind = $kind; Field = $given['Field']; Party = 'account'; Form = $given['Form']; Side = 'given' } }
     }
