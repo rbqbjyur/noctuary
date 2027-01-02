@@ -87,6 +87,10 @@ function Invoke-AutostartSign {
             }
         }
         if ($found.Count -eq 0) { $entry['DroppedBy'] = $entry['Ordinary'] }
+        else {
+            # A start of an entry that a case indicator keeps out of the noise file stays too.
+            foreach ($start in $entry['Starts']) { foreach ($record in $start['MarkedRecords']) { $null = $record['Fields'].Remove('OrdinaryEntry') } }
+        }
         if ($entry['Ordinary'] -ceq '' -and $entry['Place']['ReadsSigns']) {
             $root = 'HKLM\SOFTWARE\'
             if ($null -ne $entry['User']) { $root = 'HKU\' + $entry['User']['Sid'] + '\' }

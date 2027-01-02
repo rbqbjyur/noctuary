@@ -407,6 +407,16 @@ reach.
     `desktop.ini` goes there too: every folder read has one, hidden and a system file,
     which most likely starts nothing. Its attributes are not read, so a changed one
     cannot be told (added 2027-01-02).
+  - A start by an ordinary autostart entry is noise, on its own row and on that of the
+    program's start: where each entry it can be is ordinary, and the program that ran is
+    known to have the path the entry names, its drive with it. A path by Windows' own
+    variables is on the drive of the host's Windows folder; the volume of a run in
+    Prefetch is told to be that one as for the other rules, and a path its file does not
+    prove, or a volume nothing tells, keeps the start on the timeline. So does an entry of
+    several words with no quotes, unless the program that ran has the whole text, or its
+    first word, as its path. A start whose entry is not known by name stays, a start that
+    another entry without that mark can have caused too, and so does one with an
+    indicator match or of an entry with a case indicator's (added 2027-01-02).
 
 ### Consequences
 

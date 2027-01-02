@@ -1109,6 +1109,36 @@ repeat on most rows and give the analyst nothing to act on.
     own finding, not reviewed by the knowledge base, which gives way to its decision.
   - A USB storage device for which Windows recorded no disk makes no row, and the
     overview names it with its times.
+- **An autostart entry's start** (added 2027-01-02). One action of a 9707 and the next
+  9708 of the same process, thread and command, at most 60 s later; for an app from a
+  package a 62408 and a 62409. What Windows means by them is the knowledge base's,
+  inferred.
+  - The 9708 alone has the process ID. The start with that ID, the last before the 9708
+    in the same boot and not before the 9707, is the one the entry caused, and the
+    entry's records go into its row. With the process ID 0 the program did not run: a
+    kind of action of its own, tied to no start.
+  - With no such record, the one run of the program in Prefetch between the two records
+    is most likely this start, and takes them in. A run of a program that is known to
+    lie elsewhere than the entry's, in another folder or on another drive, is none of
+    them; one whose path its file does not prove, or whose drive nothing tells, can be.
+    Where no run left is known to be the entry's program, those known to lie elsewhere
+    count too, since the entry can have changed since the start. Several runs, or one
+    that two starts can be, leave the entry's start a row of its own, which names their
+    times. Nothing is tied by time alone over a wider span.
+  - No record names the entry. Its key is that of the 9705 before and the 9706 after, of
+    the same process and thread; with neither, and the log whole from a minute before the
+    starts in a row with it or to a minute after them, no key was read, and the start is
+    most likely of Active Setup. Whether a record is missing between two is told by the
+    log's record numbers, and only where the number in each event is that of its record.
+    In a log exported from another the two differ, so there the key is at most most
+    likely, and Active Setup is not told.
+  - Within that key, or in every place the log covers where the key is not known, the
+    entry is the one with the logged command, character by character: the whole of it on
+    Windows Server 2012 R2, else what follows its last backslash. A user's entry is told
+    by the SID, whichever installation the log and the hive are of; one of the machine is
+    of the log's own installation. It is always called the
+    most likely one. Two with that command are both named, unless the order of the
+    readings tells the machine's key from the user's.
 
 ### Consequences
 

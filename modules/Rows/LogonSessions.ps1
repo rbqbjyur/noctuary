@@ -171,6 +171,7 @@ function Invoke-RowAccount {
         SpecialValues = (Group-TableRow -Rows $SpecialValues -Field 'RecordKind'); IdentifierValues = (Group-TableRow -Rows $IdentifierValues -Field 'Identifier')
         CountedAccounts = (Group-TableRow -Rows (Get-CountedAccountField -FieldRoles $FieldRoles -GivenAccounts $GivenAccounts -ServiceAccountFields $ServiceAccountFields) -Field 'RecordKind')
         CarriedOutActions = (Group-TableRow -Rows $CarriedOutActions -Field 'Action'); WindowsOwnSids = $WindowsOwnSids; DefenderSettings = $DefenderSettings; AccountDomains = $Run.AccountDomains
+        AutostartVia = $AutostartVia
     }
     $rowAttribution = $CompiledHelperTypes['RowAttribution']::new($tables, $nameOfSid, $TaskChangeVia, $creatorShown, [string]$Run.HostFacts['Name'])
     $rowAttribution.AttributeAll($Run.Rows, $counts, $stop)
@@ -213,13 +214,13 @@ function Get-NameOfSid {
 function Get-LoneSidField {
     # The fields that give an account by its SID with no field for its name
     # beside it: the one acted on, as a group's record gives its member, and of
-    # a record that is no event's (-OtherRecordKinds) the one a program ran as
-    # and the one who acted.
+    # a record that is no event's (-OtherRecordKinds), or of an autostart entry's
+    # start, the one a program ran as and the one who acted.
     # A HashSet of "<kind of record>`n<field>". Pure.
     param($FieldRoles, $OtherRecordKinds = @())
     $lone = [System.Collections.Generic.HashSet[string]]::new()
     $named = [System.Collections.Generic.HashSet[string]]::new()
-    $notEvents = [string[]]@(foreach ($kind in $OtherRecordKinds) { $kind['Name'] })
+    $notEvents = [string[]]@(foreach ($kind in $OtherRecordKinds) { $kind['Name'] }; $AutostartStartKinds)
     foreach ($role in $FieldRoles) {
         if ($role['Party'] -cne 'account') { continue }
         if ($role['Side'] -cne 'acted-on' -and -not ($role['Side'] -cin @('runs-as', 'acting') -and $notEvents -ccontains $role['RecordKind'])) { continue }

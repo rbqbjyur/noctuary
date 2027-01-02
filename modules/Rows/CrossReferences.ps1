@@ -952,7 +952,7 @@ function Invoke-CrossReference {
     }
     $logLines.Add((Get-CrossReferenceLogLine -Name 'creator''s start record' -RowCount $rowCount -NotSettledCount $notSettled.Count))
 
-    $counts = @{ Rows = 0; NotTold = 0; NamedRows = 0 }
+    $counts = @{ Rows = 0; NotTold = 0; NamedRows = 0; AutostartRows = 0 }
     if ($null -ne $installIndex) {
         $windowsFolders = @{
             current = [string]$Run['HostFacts']['SystemRoot']
@@ -967,11 +967,13 @@ function Invoke-CrossReference {
         if ($Run['RecordsByKind'].ContainsKey('Security 4624')) { $logons = $Run['RecordsByKind']['Security 4624'] }
         if ($null -eq $Run['ComputerAccountSids']) { $Run.ComputerAccountSids = Get-ComputerAccountSid -RecordsByKind $Run['RecordsByKind'] }
         $originById = Find-StartOrigin -Occurrences $Run['SpanOccurrences'] -Index $installIndex -ParentById $parentById -BesideSeconds $besideSeconds `
-            -WindowsFolders $windowsFolders -HostClock $Run['HostClock'] -Logons $logons -ComputerSids $Run.ComputerAccountSids
-        $counts = Add-StartOrigin -Rows $rows -OriginById $originById -NotTied $notTied -StartActions (Get-ActionAndNarrower -Action 'process created' -BroaderActions $BroaderActions)
+            -WindowsFolders $windowsFolders -HostClock $Run['HostClock'] -Logons $logons -ComputerSids $Run.ComputerAccountSids -AutostartStarts $Run.AutostartStarts
+        $counts = Add-StartOrigin -Rows $rows -OriginById $originById -NotTied $notTied `
+            -StartActions ([System.Collections.Generic.HashSet[string]]::new([string[]]@((Get-ActionAndNarrower -Action 'process created' -BroaderActions $BroaderActions); 'autostart entry ran'; 'autostart entry tried')))
     }
     $Run.NotSettled['what started a program'] = $counts['NotTold']
     $logLines.Add((Get-CrossReferenceLogLine -Name 'start by a task or a service' -RowCount $counts['Rows'] -NotSettledCount $counts['NotTold']))
+    $logLines.Add((Get-CrossReferenceLogLine -Name 'start by an autostart entry that is no user''s own' -RowCount $counts['AutostartRows'] -NotSettledCount 0))
     $logLines.Add((Get-CrossReferenceLogLine -Name 'start by an account a record names' -RowCount $counts['NamedRows'] -NotSettledCount 0))
 
     $logLines.Add(('use in a period, rows: {0}' -f (Add-UseCrossReference -Rows $rows -UsesOfRun $Run['UsesOfRun'] -UtcFields $Run['HostClock']['UtcFields'] -OfTaskRuns $Run['UsesOfTaskRuns'])))

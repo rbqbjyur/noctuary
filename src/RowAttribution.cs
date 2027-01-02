@@ -63,13 +63,14 @@ namespace Noctuary.Helpers {
         private readonly string hostName; // "" where not determined
         private readonly AccountNames nameOfSid;
         private readonly string taskChangeVia;
+        private readonly string autostartVia;
         private readonly bool creatorShown;
 
         // tables, by their names in the script, each as Group-TableRow gives it:
         // AttributionFields, NotDeterminedActions and CarriedOutActions by Action,
         // BroaderActions by Narrower, FieldRoles, CountedAccounts (Get-CountedAccountField) and
         // SpecialValues by RecordKind, IdentifierValues by Identifier; WindowsOwnSids
-        // and DefenderSettings as they stand; AccountDomains, $Run's. nameOfSid: Get-NameOfSid's. taskChangeVia: $TaskChangeVia.
+        // and DefenderSettings as they stand; AutostartVia; AccountDomains, $Run's. nameOfSid: Get-NameOfSid's. taskChangeVia: $TaskChangeVia.
         // creatorShown: whether, on the host's release, a 4688 whose Target is set
         // is shown to name who started the process ($CreatorSubjectReleases); where
         // not, an account taken so has a caveat that says it. hostName: the examined
@@ -101,6 +102,7 @@ namespace Noctuary.Helpers {
             }
             this.nameOfSid = nameOfSid;
             this.taskChangeVia = taskChangeVia;
+            autostartVia = PowerShellValue.ReadText(tables["AutostartVia"]);
             this.creatorShown = creatorShown;
             this.hostName = hostName;
         }
@@ -188,9 +190,11 @@ namespace Noctuary.Helpers {
             if (HasUnreadData(row)) { return NotDetermined("the record's data could not be read"); }
             if (isUnasked) { return NotDetermined(ActNotKnown); }
 
-            // None, and the service manager started it, or what did: the note of a
-            // service's start, for which Set-ServiceStartNotDetermined has the reason.
+            // None, and an autostart entry that is no user's own started it, or what did:
+            // the note of an entry's start. Or the service manager did: that of a
+            // service's, for which Set-ServiceStartNotDetermined has the reason.
             bool isTaskRun = putDownBy == taskChangeVia;
+            if (putDownBy != "" && putDownBy == autostartVia) { return NotDetermined(FactsOf("autostart entry ran").Note); }
             if (putDownBy != "" && !isTaskRun) { return NotDetermined(FactsOf("service started").Note); }
 
             // None, and every kind of action of the row is in $NotDeterminedActions.

@@ -273,7 +273,8 @@ From these it reads:
   and the rest in the programs output;
 - the SOFTWARE hive, each user's `NTUSER.DAT` and the Startup folders, for the autostart
   entries: the `Run` keys and their like, Winlogon, Active Setup, logon scripts and Group
-  Policy's scripts. Services and scheduled tasks are not among them;
+  Policy's scripts. Services and scheduled tasks are not among them. Their starts are
+  read from the event log Shell-Core/Operational;
 - the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
   host's name, domain, release, role, time zone and last recorded addresses.
 
@@ -366,6 +367,8 @@ first, by criticality. Its noise file has one column more, the noise rule:
 | Place | The key or the folder |
 | Starts at | Whose logon, or what else, starts it |
 | Switched off | In Task Manager or Settings, and since when |
+| Starts on record | How many of its starts the log Shell-Core/Operational has. `none logged` does not show that it did not start; `not logged for this place` is a place the log does not cover. A log that was not read, or only in part, is said as that |
+| First start on record (UTC), Last start on record (UTC) | When they began |
 | Key last written (UTC) | The last write of the whole key, which can be for another of its values |
 | File created (UTC) | Of a file in a Startup folder |
 | Caveats | What to bear in mind when reading this line |
@@ -409,6 +412,10 @@ The aim is the account a responder would hold responsible, in this order:
   process ID in TaskScheduler 200, or in 129 for a `taskhostw.exe`, whose own starts
   count only until another task has run in it; the service by the command line in System
   7045, or by the program's path where no command line is recorded, which a caveat says.
+- A start by an autostart entry in a user's own hive is put down to that user, though who
+  set the entry is not recorded, which Details say. One by an entry of the machine, or by
+  one that can be either's, is `not determined`. What the program starts itself goes the
+  same way.
 - Where a start's Security 4688 names two accounts, the row is put down to the person
   who had the program run as the other: its Subject; the one who gave the credentials
   (runas), by the logon's 4624; the account its parent ran as; or, in the session of a

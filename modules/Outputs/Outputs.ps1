@@ -959,6 +959,13 @@ $FieldLabels = @(
     @{ Label = 'First installed, by the registry'; Field = 'FirstInstalled'; RecordKinds = @('USB disk first installed, by the registry', 'USB disk first installed, by the registry beside an event') }
     @{ Label = 'Last connected, by the registry'; Field = 'LastConnected'; RecordKinds = @('USB disk last connected, by the registry', 'USB disk there at a start of Windows, by the registry', 'USB disk last connected, by the registry beside an event') }
     @{ Label = 'Last removed, by the registry'; Field = 'LastRemoved'; RecordKinds = @('USB disk last removed, by the registry', 'USB disk last removed that was there at a start of Windows, by the registry', 'USB disk last removed, by the registry beside an event') }
+    # Autostart entries' starts.
+    @{ Label = 'Command (as logged, most often its end alone)'; Field = 'Command'; RecordKinds = @($AutostartStartKinds) }
+    @{ Label = 'Signed in'; Field = 'Header/UserId'; RecordKinds = @($AutostartStartKinds) }
+    @{ Label = 'Process ID'; Field = 'PID'; RecordKinds = @($AutostartStartKinds) }
+    @{ Label = 'Autostart entry'; Field = 'AutostartEntry'; RecordKinds = @('') }
+    @{ Label = 'Tie to the entry'; Field = 'EntryTie'; RecordKinds = @('') }
+    @{ Label = 'Who set the entry'; Field = 'EntrySetBy'; RecordKinds = @('') }
 )
 
 # Stage 3: 5-csv/one-walk

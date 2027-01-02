@@ -255,6 +255,10 @@ $ServiceNotTied = @{
     OrderNotTold = 'the order of the start and the service''s installation or changes cannot be told'
 }
 
+# What the start of a program by an autostart entry that is no one user's own is
+# put down by (Set-AutostartOrigin): no record says who set the entry.
+$AutostartVia = 'autostart entry'
+
 # How the start that a service's stop ended stands on the stop's row
 # (Add-ServiceStart): our own tie, which gives the row its time and nothing else.
 $ServiceStartOfStop = @{ Via = 'the service''s start'; Label = 'Started' }
