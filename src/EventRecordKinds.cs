@@ -4,7 +4,8 @@
 // What the step 'giving the records their kinds' (Invoke-RecordKind) does with
 // every event record the reader handed on: a KeptRecord made of it with its
 // payload's fields, its kinds and its placement in the date window, and the
-// reader's let go; one of no kind a run reads is counted.
+// reader's let go; one of no kind a run reads, or of one that makes no row in this
+// build, is counted.
 namespace Noctuary.Helpers {
     using System;
     using System.Collections;
@@ -19,6 +20,7 @@ namespace Noctuary.Helpers {
         public KindIndex Kinds;
         public KindIndex PreviousKinds;                     // of a record of Windows.old; null where the input holds no file of it
         public HashSet<string> KindsWithMadeValues;         // the events' own kinds of which PowerShell makes a value from others of the record
+        public HashSet<string> KindsWithNoRow = new HashSet<string>(); // the events' own kinds whose records are counted and not kept ($KindsWithNoRow)
         public Dictionary<string, string[]> HeaderValues;   // a kind to the values of the header kept with its fields ($HeaderFields)
         public Dictionary<string, HashSet<string>> PayloadTimes; // an event's own kind to its fields that hold a time
 
@@ -28,9 +30,10 @@ namespace Noctuary.Helpers {
         // The reader's record whose payload is being read: not null after an
         // exception only where the payload was the cause.
         public ToolRecord PayloadInHand;
-        // The records of no kind, and the ticks of their first and last
-        // TimeCreated, -1 for none.
+        // The records of no kind and those of KindsWithNoRow, and the ticks of
+        // the first and last TimeCreated of both, -1 for none.
         public int NoKindRecords;
+        public int NoRowRecords;
         public long NoKindFirst = -1;
         public long NoKindLast = -1;
 
@@ -101,13 +104,15 @@ namespace Noctuary.Helpers {
             }
         }
 
-        // False for a record of no kind.
+        // False for a record of no kind, or of one that makes no row.
         private bool TakeInHand(ToolRecord read) {
             Hashtable values = read.Values;
             string provider = PowerShellValue.ReadText(values["Provider"]);
             int eventId = LanguagePrimitives.ConvertTo<int>(values["EventId"]);
             EventKinds kinds = Kinds.Of(provider, eventId);
-            if (kinds == null) { CountNoKind(read.TimeUtc); return false; } // its payload is not read
+            // The payload of neither is read.
+            if (kinds == null) { NoKindRecords++; CountTime(read.TimeUtc); return false; }
+            if (KindsWithNoRow.Contains(kinds.OwnKind)) { NoRowRecords++; CountTime(read.TimeUtc); return false; }
             if (PreviousKinds != null && PowerShellValue.ReadText(read.File["Installation"]) == "previous") { kinds = PreviousKinds.Of(provider, eventId); }
 
             Dictionary<string, object> fields = ReadPayload(read);
@@ -132,8 +137,7 @@ namespace Noctuary.Helpers {
             return true;
         }
 
-        private void CountNoKind(DateTime? time) {
-            NoKindRecords++;
+        private void CountTime(DateTime? time) {
             if (!time.HasValue) { return; }
             long ticks = time.Value.Ticks;
             if (NoKindFirst < 0 || ticks < NoKindFirst) { NoKindFirst = ticks; }

@@ -379,6 +379,7 @@ function Add-EventLogOutcome {
         if ($ranges.Count -gt 0 -and $ranges[$ranges.Count - 1].End -eq $run.First) { $ranges[$ranges.Count - 1].End += $run.Count }
         else { $ranges.Add(@{ First = $run.First; End = $run.First + $run.Count }) }
     }
+    $FileOutput.NumbersHeld = $ranges
     $numbersOfNoRecord = New-Object 'System.Collections.Generic.List[long]'
     foreach ($number in $FileOutput.LiveNumbers) {
         $shown = $false

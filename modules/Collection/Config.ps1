@@ -199,3 +199,13 @@ $FilesToReadRules = @(
     @{ Role = 'shortcut file'; Tools = @('LECmd'); HostFolder = 'ProgramData\Microsoft\Windows\Start Menu'; FoldersBelow = $true; NotBelow = $null
         NamePattern = '^(?!\$R[0-9A-Z]{6}\.lnk$).*\.lnk$'; BelowWindowsOld = $true }
 )
+
+# The Startup folders, a user's own and that of all users, in the form of
+# $FilesToReadRules, of any name: each file directly in one is opened at a logon (the knowledge
+# base, inferred). A shortcut there is LECmd's, by the rules above. Of any other
+# file the name, the place and the times tell what noctuary says of it: it is
+# taken from a collection's listing, its content not read (Get-StartupFile).
+$StartupFolders = @(
+    @{ HostFolder = 'Users\*\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup'; FoldersBelow = $false; NotBelow = $null; BelowWindowsOld = $true }
+    @{ HostFolder = 'ProgramData\Microsoft\Windows\Start Menu\Programs\Startup'; FoldersBelow = $false; NotBelow = $null; BelowWindowsOld = $true }
+)
