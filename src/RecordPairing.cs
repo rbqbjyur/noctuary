@@ -86,6 +86,11 @@ namespace Noctuary.Helpers {
             return -1;
         }
 
+        // Whether the left record's time is written before the right one's.
+        private bool IsWrittenFirst(PairingRule rule, KeptRecord left, KeptRecord right) {
+            return WrittenTicks(left, rule.LeftTime) < WrittenTicks(right, rule.RightTime);
+        }
+
         // A time that has a place, so that it is there.
         private long WrittenTicks(KeptRecord record, string field) { return RecordTime.Read(record, field, utcFields).Time.Value.Ticks; }
 
@@ -381,16 +386,20 @@ namespace Noctuary.Helpers {
 
             // The pairs found, a candidate that goes by its time as written
             // (DistanceAsWritten) with that one distance from every place of the
-            // seed, and left out where it is over the window.
+            // seed, and left out where it is over the window, or the rule's limit for
+            // a left record before its right one.
             private List<FoundPair> MeasureAsWritten(int seedIndex, List<FoundPair> found) {
                 List<FoundPair> measured = new List<FoundPair>();
                 HashSet<int> done = new HashSet<int>();
                 int seedPlaceCount = seedPlaces[seedIndex].Length;
                 foreach (FoundPair pair in found) {
                     KeptRecord candidate = candidates[pair.Candidate];
-                    long distance = pairing.DistanceAsWritten(rule, seedsLeft ? seeds[seedIndex] : candidate, seedsLeft ? candidate : seeds[seedIndex]);
+                    KeptRecord left = seedsLeft ? seeds[seedIndex] : candidate;
+                    KeptRecord right = seedsLeft ? candidate : seeds[seedIndex];
+                    long distance = pairing.DistanceAsWritten(rule, left, right);
                     if (distance < 0) { measured.Add(pair); continue; }
                     if (!done.Add(pair.Candidate) || (rule.WindowTicks >= 0 && distance > rule.WindowTicks)) { continue; }
+                    if (rule.BeforeTicks >= 0 && distance > rule.BeforeTicks && pairing.IsWrittenFirst(rule, left, right)) { continue; }
                     for (int at = 0; at < seedPlaceCount; at++) {
                         measured.Add(new FoundPair { Candidate = pair.Candidate, SeedPlace = at, Distance = distance, Ways = 1, WaysNeeded = seedPlaceCount });
                     }
@@ -403,6 +412,9 @@ namespace Noctuary.Helpers {
                 to = window < 0 ? long.MaxValue : seedPlace + window;
                 if (partnerAfter) { from = seedPlace; }
                 if (partnerBefore) { to = seedPlace; }
+                if (rule.BeforeTicks >= 0) {
+                    if (seedsLeft) { to = Math.Min(to, seedPlace + rule.BeforeTicks); } else { from = Math.Max(from, seedPlace - rule.BeforeTicks); }
+                }
                 if (splits.Length == 0) { return; }
                 // Not past the nearest split on either side; one at the seed's own
                 // place splits nothing.

@@ -59,6 +59,7 @@ function New-RunState {
         CollectorRecords = @{ Uploads = $null; Log = $null; Manifest = $null; ArtifactUploads = @(); ArtifactMatches = @() } # the listing rows of the collector's own records: Velociraptor's
                                     # uploads.json and log.json, latro's collection.csv; for KAPE's output, Kape: Read-KapeRecord's
         RecycleBinItems = @()       # the deleted items the collection holds, by their paths on the host (Get-RecycleBinItem)
+        StartupFiles  = @()         # the files of the Startup folders that no tool reads, one record each (New-FileToRead): name, place and times
         CollectorRecordProblems = @() # each line, or file, of those that could not be read
         UncollectedFiles = @()      # what latro's collection.csv, or KAPE's logs, say is not in the collection, of what this release reads (Get-UncollectedFile)
         FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
@@ -110,21 +111,24 @@ function New-RunState {
         NoLaunches    = 0           # how many UserAssist values and RecentApps entries hold no launch's time, and are not in Records
         RepeatedLaunches = 0        # how many repeat a launch that is in Records: the same user, program and time
         RunBoxCounts  = $null       # the values of RunMRU that are no record of their own, by why, @{ Further; Repeated; NoCommand } (Add-RunBoxRecord)
-        OpenedCounts  = @{}         # what was read of files and folders opened and is in no row, by why, each reason as the overview words it, to its number
+        OpenedCounts  = @{}         # what was read of files and folders opened, and of what makes no row in this build, by why it is in no row, each reason as the overview words it, to its number
         OpenedItems   = $null       # what LECmd, JLECmd, SBECmd and RBCmd read, a List[object] of Read-OpenedItem's; $null until the records have their kinds
         OpenedTaken   = [System.Collections.Generic.HashSet[object]]::new() # the tools' records (New-ToolRecord) of those that a reader made a
                                     # record of or counted (Add-OpenedCount): any other is counted once the rows are made (Add-UntakenCount)
-        LastAct       = 0           # the number of the last act of Group-ActRecord's
+        LastAct       = 0           # the number of the last act of Group-ActRecord's and of a USB disk's
+        UsbDisksWithNoRow = @()     # @{ Item; Value } of each USB disk and USB storage device that makes no row, for the overview
         FileLines     = [System.Collections.Generic.List[object]]::new() # what a record names with no time of its own, for the files output:
                                     # @{ Text; Kind; User; ListedBy; Said; Latest; Record }: Text the path, address or name; Kind file, folder or
                                     # address; User Get-HiveUser's; ListedBy the kind of record in words; Said what it says of the item;
                                     # Latest the time it had happened by, or $null; Record the tool's
         UntimedFiles  = @()         # the lines of the files output, @{ Items; NamedByRow; Matches; Note; DroppedBy }: Items of FileLines, one item of one user
                                     # (Invoke-UntimedFile); a List[object] once made
+        AutostartEntries = @()      # what starts a program at a start of Windows, a logon or the like: a List[object] of New-AutostartEntry's once made
+        AutostartCounts = @{ Read = 0; OnLine = 0; State = 0; NoCommand = 0; Idle = 0; FilesRead = 0; FilesOnLine = 0; FilesIdle = 0 } # the values and files read for them, by what became of each
         SrumUseTables = @()         # SRUM's application resource use and network use as read, @{ File; Table; OutputFile; Read }; @() once in Records
         UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; NetworkAlone }
         UsePeriods    = $null       # the bounds of each period of use, by its record's Id (Read-SrumUse)
-        NoKindTimes   = @{ First = [long]-1; Last = [long]-1 } # their earliest and latest TimeCreated in ticks, -1 with none: the
+        NoKindTimes   = @{ First = [long]-1; Last = [long]-1 } # the earliest and latest TimeCreated of these and of those of $KindsWithNoRow in ticks, -1 with none: the
                                     # input's first and last record can be one of them, and bounds an active window
         TimesNotRead  = $null       # '<kind> <field>' to how many of its values give no time, Dictionary[string, int]
         UtcFields     = $null       # '<kind>|<field>' of each time held in UTC on this host's release (Get-UtcField)
@@ -206,6 +210,7 @@ function New-RunState {
                                     # dictionary; $null with no -IndicatorPath
         CaseIndicatorLines = $null  # and to the lines of the programs output it is on: as CaseIndicatorRows; $null with none tested
         CaseIndicatorFileLines = $null # and to the lines of the files output it is on: as CaseIndicatorLines
+        CaseIndicatorEntryLines = $null # and to the autostart entries it is on: as CaseIndicatorLines
         CaseIndicatorAttempts = $null # and to the attempts or repeats those rows stand for, a row of one being one: as CaseIndicatorRows
         ClearedSigns  = @()         # the signs known ordinary forms took off rows, @{ Indicator; Form; Grade; RestsOn; Rows }: a
                                     # List[object] once made

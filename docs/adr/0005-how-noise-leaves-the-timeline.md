@@ -207,8 +207,10 @@ reach.
   input shows of the task before it is its creation, or a change by an account
   that is not Windows' own, as the run is put down to that change (ADR 0011),
   and where the order of the run and the task's changes cannot be told. A
-  change that names nobody does not keep it, since Windows changes such tasks
-  by itself, nor does a person's earlier creation or change once an update that
+  change most likely made by a user's account (ADR 0011) keeps it too (added
+  2027-01-01). A change that names nobody does not keep it, since Windows
+  changes such tasks by itself, nor does a person's earlier creation or
+  change once an update that
   names nobody, or by Windows' own account, has followed; each has its own row.
   The rule's caveat says what it cannot tell: who started the run, its
   arguments, and the file or class behind the action (added 2026-12-28).
@@ -361,6 +363,19 @@ reach.
     where to look for one. Each row there says so. Until signs are read on
     what a shortcut points to, a case indicator alone keeps one on the
     timeline, as the run log says.
+  - Autostart entries have a noise file of their own (ADR 0011). An entry is ordinary
+    where a clean install of the host's release has one equal to it: its place, its name
+    and its whole command, in any letter case, a user's folder and a version number in
+    the command apart (the knowledge base, inferred). Equal by name alone is not enough.
+    Where the release is not known or its clean install was not read, an entry that any
+    release has is ordinary; a user's own only on a host known to be a Windows client,
+    since none was read on a server. An installed program's entries are never ordinary.
+    Whether the program that an ordinary entry names was replaced is not checked, which
+    the overview says once. An entry with a case indicator is not in the noise file;
+    other indicators are not tested on an ordinary one. Of a Startup folder's files
+    `desktop.ini` goes there too: every folder read has one, hidden and a system file,
+    which most likely starts nothing. Its attributes are not read, so a changed one
+    cannot be told (added 2027-01-02).
 
 ### Consequences
 

@@ -22,6 +22,17 @@ $SystemLogOrderToleranceSeconds = 300
 # knowledge base, inferred).
 $LogOrderToleranceSeconds = 10
 
+# How far SRUM's TimeStamp, a whole minute, is taken to lie from its writing:
+# one was read up to a minute after a clean stop of Windows (the knowledge
+# base); the second minute is room.
+$SrumTimeRoomSeconds = 120
+
+# The kinds of record other than an event's whose time no clean stop of Windows
+# holds (the knowledge base), with how many seconds after the stop one can still
+# lie. Any other can lie anywhere in a stop, as a registry key's last write or a
+# file's time does, or is not known not to.
+$AfterStopSeconds = @{ 'Prefetch run' = $LogOrderToleranceSeconds; 'BAM value' = $LogOrderToleranceSeconds; 'SRUM use in a period' = $SrumTimeRoomSeconds }
+
 # The record the event log writes as it starts can be numbered before those of
 # the stop it follows, hours earlier where the host was off (the knowledge
 # base, inferred): nothing after it is held to its time, and its
@@ -134,35 +145,45 @@ function Get-StepOverStop {
 
 function Limit-PlaceToRunning {
     # Takes out of -Several (HostClockPlaces.cs) the places at which Windows was
-    # not running: no time was read off its clock then, so one that falls there
-    # is the record's by another stretch of the clock (noctuary's own rule: of
-    # 52 clean stops in eight collections with no such step beside them, none
-    # holds a record). Its log's order cannot show that: both places fit it.
-    # Such a place lies between a clean stop and the start after it, more than
-    # -ToleranceSeconds from either, no boot missing between them
-    # (Get-StopBeforeStart); after an unclean one it is not known when Windows
-    # stopped. A time with no other place keeps those it has. -Stops as there;
-    # -Places: Get-PlaceByNumber's.
-    param($Several, $Stops, $Places, [int]$ToleranceSeconds)
+    # not running, of the records whose time is then the one by another stretch
+    # of the clock: an event's, and those of the kinds of -AfterStopSeconds. No
+    # record of an event log was read more than a second after a clean stop that
+    # the clock went through once; that it holds for a time with two places is
+    # inferred (the knowledge base). A log's order cannot show it: both places
+    # fit it. Such a place lies between a clean stop and the start after it, no
+    # boot missing between them (Get-StopBeforeStart), more than
+    # -ToleranceSeconds from either, or from the stop the seconds of the
+    # record's kind; after an unclean stop it is not known when Windows stopped.
+    # A time with no other place keeps those it has. -Records: those of
+    # -Several, among others. -Stops as there; -Places: Get-PlaceByNumber's.
+    param($Several, $Records, $Stops, $Places, [int]$ToleranceSeconds, [hashtable]$AfterStopSeconds)
     $tolerance = $ToleranceSeconds * [TimeSpan]::TicksPerSecond
-    $ends = [System.Collections.Generic.SortedDictionary[long, long]]::new() # where each stop begins to where it ends
+    $ends = [System.Collections.Generic.SortedDictionary[long, long]]::new() # each stop's place to the last one that its start leaves in it
     foreach ($pair in $Stops) {
         if ($pair['BootMissing'] -or -not $Places.ContainsKey($pair['Stop']['Id']) -or -not $Places.ContainsKey($pair['Start']['Id'])) { continue }
-        $from = $Places[$pair['Stop']['Id']] + $tolerance
+        $from = $Places[$pair['Stop']['Id']]
         $to = $Places[$pair['Start']['Id']] - $tolerance
         if ($from -lt $to) { $ends[$from] = $to }
     }
     if ($ends.Count -eq 0) { return }
     $froms = [long[]]@($ends.Keys)
     $tos = [long[]]@($ends.Values)
-    foreach ($id in @($Several.Keys)) {
+    foreach ($record in $Records) {
+        $id = $record['Id']
+        if (-not $Several.ContainsKey($id)) { continue }
         $places = $Several[$id]
         if ($places.Length -lt 2) { continue }
+        $after = $tolerance
+        if ($record['EventId'] -lt 0) {
+            $kind = $record['Kinds'][0]
+            if (-not $AfterStopSeconds.ContainsKey($kind)) { continue }
+            $after = $AfterStopSeconds[$kind] * [TimeSpan]::TicksPerSecond
+        }
         $running = [long[]]@(foreach ($place in $places) {
             $at = [Array]::BinarySearch($froms, $place)
             # Not found: the complement of the next larger one's index.
             if ($at -lt 0) { $at = (-bnot $at) - 1 }
-            if ($at -lt 0 -or $place -le $froms[$at] -or $place -ge $tos[$at]) { $place }
+            if ($at -lt 0 -or $place -le $froms[$at] + $after -or $place -ge $tos[$at]) { $place }
         })
         if ($running.Length -gt 0 -and $running.Length -lt $places.Length) { $Several[$id] = $running }
     }
@@ -585,7 +606,8 @@ function Add-SettledPlace {
         if (-not $byNumber.ContainsKey($id) -or ($written.Smallest[$i] -eq $byNumber[$id] -and -not $written.Several.ContainsKey($id))) { continue }
         $written.Several[$id] = [long[]]@($byNumber[$id])
     }
-    Limit-PlaceToRunning -Several $written.Several -Stops $LogSteps['Stops'] -Places $byNumber -ToleranceSeconds $LogOrderToleranceSeconds
+    Limit-PlaceToRunning -Several $written.Several -Records $Records -Stops $LogSteps['Stops'] -Places $byNumber `
+        -ToleranceSeconds $LogOrderToleranceSeconds -AfterStopSeconds $AfterStopSeconds
     $limited = Limit-WrittenPlace -Records $Records -Smallest $written.Smallest -Several $written.Several `
         -ClockMap $Map -ToleranceSeconds $LogOrderToleranceSeconds -StampSeconds $StepStampSeconds `
         -NumberedBeforeOlder $NumberedBeforeOlder -SystemLog $Log['File'] -SystemLogToleranceSeconds $SystemLogOrderToleranceSeconds

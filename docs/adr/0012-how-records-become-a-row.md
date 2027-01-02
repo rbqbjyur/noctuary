@@ -132,9 +132,16 @@ repeat on most rows and give the analyst nothing to act on.
   read: the time is then the other, in the boot that it names. That holds more
   than ten seconds from either, and not where the boot after the stop has a
   record of an unclean one, since a boot that the log has nothing of can lie
-  between. Before, such a record stood in no boot, hours early, and a person's
-  active window could run on past the disconnect that ended it (added
-  2027-01-01). In the host's own System log a record's number beside
+  between. It holds for an event, a run in a Prefetch file and a value of BAM's,
+  and for SRUM's whole minutes from two minutes after the stop on, as the
+  knowledge base has it; that it does where a time has two places is inferred.
+  Any other time keeps both: a registry key's last write and a file's time can
+  lie anywhere in a stop, which does not show either to be the wrong one, and
+  of the rest it is not known (amended 2027-01-02: it read as if it held for
+  every time). Before, a
+  record of the boot stood in none, hours early, and a person's active window
+  could run on past the disconnect that ended it (added 2027-01-01). In the
+  host's own System log a record's number beside
   that of the record of the change says it whatever the times are, so
   that one stamped a hair past the time the clock went back from is
   still before the change; one of the last three before the change that
@@ -268,12 +275,16 @@ repeat on most rows and give the analyst nothing to act on.
   program and when, never that it started: a launch refused at the
   elevation prompt leaves the same value. Records that show the start are
   joined first. The launch then goes to the nearest start of the same
-  program path within 5 seconds, and to neither where two are equally
-  near. It adds to that start's row and never dates or words it. One that
-  goes to none is a row that says the launch was asked for; no reason is
-  given for the missing start, and it never counts as a run. A launch is
-  never joined to a value of BAM's, which would put two records that do
-  not show a start together as one. The same program in both keys of one
+  program path at most 0.1 seconds before it or 5 seconds after it, and to
+  neither where two are equally near. A launch cannot have asked for a start
+  that came before it, but the two times are taken apart and can differ by some
+  hundredths of a second (the 0.1 added 2027-01-01; until then it was 5 seconds
+  on either side, and a start could take a launch asked for seconds after it,
+  and its user as definitive). It adds to that start's row and never dates or
+  words it. One that goes to none is a row that says the launch was asked
+  for; no reason is given for the missing start, and it never counts as a
+  run. A launch is never joined to a value of BAM's, which would put two
+  records that do not show a start together as one. The same program in both keys of one
   user's hive within 5 seconds is one launch, which goes to a start as
   one, and a start takes one launch, the nearest: never two users'. Where
   the clock was set back over them, their times are measured as written
@@ -725,7 +736,8 @@ repeat on most rows and give the analyst nothing to act on.
   recorded once has one row too, and is not counted as without an end. It stays
   one action: both rows have its account, criticality, indicator matches, caveats, records and Details, the
   noise rules take or leave both, and every count takes it once. Only their
-  times and Descriptors differ: each Descriptor says which end the row stands
+  times and Descriptors differ, and of a USB disk who it is put down to, since
+  another person can take it out (added 2027-01-02): each Descriptor says which end the row stands
   at, gives the time of the other, and how long the action went on, left out
   where that cannot be told. It is the time that passed: the changes to the
   host's clock are taken out, all but one forward from the hardware clock, as at a
@@ -856,7 +868,8 @@ repeat on most rows and give the analyst nothing to act on.
 - **Records of one act on a file or folder** (added 2026-12-31). The reader
   compares user, path and time, and gives the records of one act one value,
   by which the join rules tie them: a path has several forms and the bounds
-  are below a second, which no join rule compares. Never by the time alone.
+  are below a second, where a join rule's window is in whole seconds. Never by
+  the time alone.
   A record as near to two records of its act is in no doubt: both are in one row.
 - **A file or folder opened** (added 2026-12-31). From the Recent shortcuts
   and the automatic Jump Lists. Neither tells an opening from a saving, a
@@ -1045,6 +1058,29 @@ repeat on most rows and give the analyst nothing to act on.
     to is in Details as the key's name, never as who did it.
 - **An opening and the start of its program** (added 2026-12-31). One row
   only where the records tie them.
+- **A USB disk connected and removed** (added 2027-01-02). One action, from the
+  disk's coming to its going, with two rows. What ties its records is the disk's
+  device and their order, which the analyser settles as it reads them.
+  - The log says that a disk is there again whenever something of it changes. That is
+    a new connection only after a removal, or after a start of Windows that the disk
+    did not come with. What it says up to 30 s after a start is that the disk was in
+    already. A disk first met so has an action of another kind, whose connection is
+    not recorded; a start with a disk still in makes no row.
+  - A removal is the record of the disk gone, or of its safe removal, after which the
+    disk can stay in the port. A card taken out of its reader is none.
+  - The registry's times join a record of the log where they lie as near to it as the
+    knowledge base gives for each key. One with no such record is an action of its
+    own, with a caveat that any between are not recorded.
+  - `first time on record` stands only where a record of the first installation is on
+    the first connection, and no installation before, in `Windows.old`, had the disk.
+    Either will do: the registry's first installed time, or a driver record up to 60 s
+    after the disk came. It is never said to be the first time ever. The driver
+    records of that installation are on the row.
+  - Windows names nothing of the USB device in the key of a disk on USB Attached
+    SCSI. The disk's ID in a 1006 ties the two, else the container ID both have: our
+    own finding, not reviewed by the knowledge base, which gives way to its decision.
+  - A USB storage device for which Windows recorded no disk makes no row, and the
+    overview names it with its times.
 
 ### Consequences
 

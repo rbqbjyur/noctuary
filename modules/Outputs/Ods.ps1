@@ -5,7 +5,7 @@
 
 # The ODS form (ADR 0011): two workbooks for LibreOffice Calc, written as
 # OpenDocument 1.3. The results workbook holds the overview, the timeline and
-# the accounts output, the noise workbook their noise files, a sheet each. The
+# the outputs beside it, the noise workbook the noise files, a sheet each. The
 # overview's sheet stands first and is made last, and a workbook's sheets are
 # one stream: so each sheet's rows go to a part file in the run folder as they
 # are made, and the workbooks are put together from the parts at the end.
@@ -34,8 +34,10 @@ $OdsSheets = @(
     @{ Output = 'accounts'; Workbook = 'noctuary'; Name = 'Accounts'; Styled = $true }
     @{ Output = 'programs'; Workbook = 'noctuary'; Name = 'Programs'; Styled = $true }
     @{ Output = 'files'; Workbook = 'noctuary'; Name = 'Files'; Styled = $true }
+    @{ Output = 'autostart'; Workbook = 'noctuary'; Name = 'Autostart entries'; Styled = $true }
     @{ Output = 'noise'; Workbook = 'noise'; Name = 'Noise'; Styled = $false }
     @{ Output = 'accounts-noise'; Workbook = 'noise'; Name = 'Accounts noise'; Styled = $false }
+    @{ Output = 'autostart-noise'; Workbook = 'noise'; Name = 'Autostart noise'; Styled = $false }
 )
 
 # The heights Calc itself gives a row of one line, two and so on of the
@@ -82,7 +84,7 @@ $OdsColumnForms = @(
     @{ Outputs = @('accounts', 'accounts-noise'); Name = 'Duration'; Width = 30; Kind = 'text' }
     @{ Outputs = @('accounts', 'accounts-noise'); Name = 'Caveats'; Width = 90; Kind = 'text' }
     @{ Outputs = @('accounts', 'accounts-noise'); Name = 'Source'; Width = 65; Kind = 'text' }
-    @{ Outputs = @('noise', 'accounts-noise'); Name = 'Noise rule'; Width = 55; Kind = 'text' }
+    @{ Outputs = @('noise', 'accounts-noise', 'autostart-noise'); Name = 'Noise rule'; Width = 55; Kind = 'text' }
     @{ Outputs = @('programs'); Name = 'Program'; Width = 120; Kind = 'text' }
     @{ Outputs = @('programs'); Name = 'Criticality'; Width = 30; Kind = 'text' }
     @{ Outputs = @('programs'); Name = 'Indicator match'; Width = 55; Kind = 'text' }
@@ -103,6 +105,20 @@ $OdsColumnForms = @(
     @{ Outputs = @('files'); Name = 'Latest time (UTC)'; Width = 56; Kind = 'time' }
     @{ Outputs = @('files'); Name = 'Caveats'; Width = 120; Kind = 'text' }
     @{ Outputs = @('files'); Name = 'Source'; Width = 65; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Name'; Width = 55; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Command'; Width = 120; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Criticality'; Width = 30; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Indicator match'; Width = 55; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Techniques'; Width = 65; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Host'; Width = 45; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Account'; Width = 45; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Place'; Width = 90; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Starts at'; Width = 65; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Switched off'; Width = 55; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Key last written (UTC)'; Width = 56; Kind = 'time' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'File created (UTC)'; Width = 56; Kind = 'time' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Caveats'; Width = 90; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Source'; Width = 65; Kind = 'text' }
     @{ Outputs = @('overview'); Name = 'Section'; Width = 45; Kind = 'text' }
     @{ Outputs = @('overview'); Name = 'Item'; Width = 90; Kind = 'text' }
     @{ Outputs = @('overview'); Name = 'Value'; Width = 160; Kind = 'text' }

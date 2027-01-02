@@ -148,7 +148,7 @@ namespace Noctuary.Helpers {
                 sources.Add(TextsOf(RowTimes.ReadRecord(reference["Record"]), isWhole ? null : PowerShellValue.ReadTexts(reference["Brings"]), row.OrderTicks));
                 attemptOf.Add(isTakenIn && row.Attempts != null ? (int)PowerShellValue.ReadNumber(reference["Attempt"]) : -1);
             }
-            if (row.AttributionBasis == "definitive") {
+            if (row.AttributionBasis == "definitive" || row.AttributionBasis == "most likely") {
                 List<string> accounts = new List<string>();
                 foreach (string account in row.Accounts) { AddAccount(accounts, account); }
                 sources.Add(accounts);

@@ -21,17 +21,17 @@ $InformationPreference = 'SilentlyContinue'
 foreach ($used in 'Common', 'Knowledge', 'Tools', 'Host') {
     Import-Module -Name ([WildcardPattern]::Escape((Join-Path (Split-Path -Parent $PSScriptRoot) "$used/$used.psm1"))) -DisableNameChecking
 }
-foreach ($part in 'ActionRows', 'ActiveWindows', 'Bam', 'Browses', 'Config', 'CreatedShortcuts', 'CrossReferences', 'FileValues', 'FoldedKinds', 'Joins', 'Launches', 'LogonSessions', 'OfficeLists', 'OpenedAddresses', 'OpenedFiles', 'OpenedItems', 'OpeningStarts', 'ProgramUses', 'Programs', 'RecordedFiles', 'RecycledItems', 'RefusedLogons', 'RegistryLists', 'RowDateWindow', 'Rows', 'RunBox', 'StartOrigins', 'TakenIn', 'TwoRows') { . (Join-Path $PSScriptRoot "$part.ps1") }
+foreach ($part in 'ActionRows', 'ActiveWindows', 'AutostartEntries', 'AutostartStarts', 'Bam', 'Browses', 'Config', 'CreatedShortcuts', 'CrossReferences', 'FileValues', 'FoldedKinds', 'Joins', 'Launches', 'LogonSessions', 'OfficeLists', 'OpenedAddresses', 'OpenedFiles', 'OpenedItems', 'OpeningStarts', 'ProgramUses', 'Programs', 'RecordedFiles', 'RecycledItems', 'RefusedLogons', 'RegistryLists', 'RowDateWindow', 'Rows', 'RunBox', 'StartOrigins', 'TakenIn', 'TwoRows', 'UsbDisks') { . (Join-Path $PSScriptRoot "$part.ps1") }
 
 Export-ModuleMember -Function @(
     'Add-MeetingAttempt', 'Add-OpenedCount', 'Add-RowCaveat', 'ConvertTo-IpAddress', 'ConvertTo-TimeText', 'Get-ActionAndBroader', 'Get-FileNameCount'
     'Get-HostKindTest', 'Get-LogonTypeOfLogoff', 'Get-LoneSidField', 'Get-ProgramCaveat', 'Get-ProgramCount', 'Get-ProgramFileName', 'Get-QualifiedNameField', 'Get-RecordProgram'
-    'Get-RecordWithTakenIn', 'Get-RowPlace', 'Get-RowSource', 'Get-RowValue', 'Get-RunBoxReading', 'Get-RunBoxSignLogText', 'Get-ShownRow'
-    'Get-UnknownVolumeCount', 'Get-WindowsPlaceByInstallation', 'Get-WrittenRow', 'Invoke-ActionRow', 'Invoke-ActiveWindow', 'Invoke-CrossReference', 'Invoke-FileValue'
+    'Get-RecordWithTakenIn', 'Get-RowPlace', 'Get-RowSource', 'Get-RowValue', 'Get-RunBoxProgram', 'Get-RunBoxReading', 'Get-RunBoxSignLogText', 'Get-ShownRow'
+    'Get-UnknownVolumeCount', 'Get-WindowsPlaceByInstallation', 'Get-WrittenRow', 'Invoke-ActionRow', 'Invoke-ActiveWindow', 'Invoke-AutostartStart', 'Invoke-CrossReference', 'Invoke-FileValue'
     'Invoke-LogonSession', 'Invoke-OpeningStart', 'Invoke-RecordAccount', 'Invoke-RecordedFileFold', 'Invoke-RecordJoin', 'Invoke-RecordKind', 'Invoke-RefusedLogonRun', 'Invoke-RepeatFold', 'Invoke-RowAccount'
-    'Invoke-RowDateWindow', 'Invoke-RowPair', 'Invoke-SetBackCaveat', 'Invoke-SrumAccount', 'Invoke-TakenInRow', 'Invoke-UnnamedProgram', 'Invoke-UseJoin'
+    'Invoke-RowDateWindow', 'Invoke-RowPair', 'Invoke-SetBackCaveat', 'Invoke-SrumAccount', 'Invoke-TakenInRow', 'Invoke-UnnamedProgram', 'Invoke-UsbDiskAttribution', 'Invoke-UseJoin'
     'Invoke-WindowAttribution', 'New-KeptRecord', 'New-Match', 'New-Row', 'Test-HeldOnRelease', 'Test-ProvedPath', 'Test-SameVolume', 'Test-WindowsVolume'
 ) -Variable @(
-    'ActionPeriods', 'ConnectionEndedVia', 'FileValueSources', 'NetworkLogonAloneCaveat', 'NoObjects', 'PasswordGiverCaveat', 'PeriodCaveats'
+    'ActionPeriods', 'ConnectionEndedVia', 'DesktopIniRule', 'FileValueSources', 'NetworkLogonAloneCaveat', 'NoObjects', 'OrdinaryEntryRule', 'PasswordGiverCaveat', 'PeriodCaveats'
     'ProgramCredentialsAloneCaveat', 'ProgramEntryFates', 'ProgramPathFields', 'ProgramSources', 'ServicePathAloneCaveat', 'SetBackCaveat', 'SrumUse', 'TaskChangeVia'
 )

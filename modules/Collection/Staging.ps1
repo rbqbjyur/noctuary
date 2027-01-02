@@ -664,11 +664,26 @@ function Get-RecycleBinItem {
     }
 }
 
+function Get-StartupFile {
+    # The record (New-FileToRead) of a file of a collection in a Startup folder
+    # ($StartupFolders), read by no tool; nothing for any other file. -StoredName:
+    # its path from the collection's root. Pure.
+    param([hashtable]$File, [string]$StoredName, [string]$Layout)
+    if ($StoredName.IndexOf('/Startup/', [StringComparison]::OrdinalIgnoreCase) -lt 0) { return }
+    $hostPath = Get-StoredHostPath -StoredName $StoredName -Layout $Layout
+    if ($null -eq $hostPath) { return }
+    foreach ($folder in $StartupFolders) {
+        $installation = Get-RuleInstallation -HostPath $hostPath -Rule $folder
+        if ($null -ne $installation) { return New-FileToRead -File $File -StoredName $StoredName -Tools @() -Role 'Startup folder file' -HostPath $hostPath -Beside $false -Installation $installation }
+    }
+}
+
 function Select-FileToRead {
     # The files of a listing that a run reads, by -Rules ($FilesToReadRules):
     # in a collection by name and host path; loose files, beside a
     # collection too, by name alone. Returns @{ Files; NotRead; UploadRecords;
-    # Log; Manifest; KapeLogs; ArtifactUploads; ArtifactMatches; KindsNotRead; RecycleBinItems }:
+    # Log; Manifest; KapeLogs; ArtifactUploads; ArtifactMatches; KindsNotRead; RecycleBinItems;
+    # StartupFiles }:
     # the main files' records by role, in the order of -Roles
     # ($FileRoles), then in the listing's, each followed by its side files,
     # ordered the same; rows for not-read.csv for the side files with no main
@@ -678,7 +693,8 @@ function Select-FileToRead {
     # of the collector's uploads.json and log.json, and, where the times of a file
     # chosen are needed ($FileRoles, TimesKept), of each file of its results
     # that holds them (ArtifactUploads). RecycleBinItems: Get-RecycleBinItem's,
-    # empty where no $I file is chosen. -CollectionRoot: the folder of the input an extracted
+    # empty where no $I file is chosen. StartupFiles: Get-StartupFile's, whose
+    # times are needed too. -CollectionRoot: the folder of the input an extracted
     # collection's root is, '' where it is the input itself; its stored names
     # are taken from there. -EventLogFiles: in a collection, the event logs
     # are those Test-EventLogToRead takes by it, and where it leaves one out,
@@ -704,6 +720,7 @@ function Select-FileToRead {
     $deletedNames = New-Object 'System.Collections.Generic.List[string]'   # stored names that can be a deleted item's, or lie below one
     $logLeftOut = $false
     $others = New-Object 'System.Collections.Generic.List[object]'   # files no rule chose, whose name is one of a kind not read
+    $startupFiles = New-Object 'System.Collections.Generic.List[object]'
     $passedOver = New-Object 'System.Collections.Generic.List[object]'   # not-read.csv's rows of files no path on a drive is known of
     $kindPatterns = @($Kinds | ForEach-Object { '(?:' + $_['NamePattern'] + ')' }) -join '|'
     foreach ($file in $Files) {
@@ -748,6 +765,7 @@ function Select-FileToRead {
             $row = Get-FilePassedOver -File $file -StoredName $storedName -Rules $rulesWithNoPath -EventLogFiles $EventLogFiles -Layout $Layout
             if ($null -ne $row) { $passedOver.Add($row) }
         }
+        if ($inCollection -and -not $ruled) { foreach ($startupFile in (Get-StartupFile -File $file -StoredName $storedName -Layout $Layout)) { $startupFiles.Add($startupFile) } }
         if ($ruled -or $kindPatterns -eq '' -or $name -notmatch $kindPatterns) { continue }
         $hostPath = $null
         if ($inCollection) {
@@ -805,7 +823,7 @@ function Select-FileToRead {
         }
     })
     $rolesWithTimes = @($Roles | Where-Object { $_['TimesKept'] } | ForEach-Object { $_['Role'] })
-    if ($Layout -cne 'Velociraptor' -or @($chosen | Where-Object { $rolesWithTimes -ccontains $_.Role }).Count -eq 0) { $artifactUploads = @() }
+    if ($Layout -cne 'Velociraptor' -or ($startupFiles.Count -eq 0 -and @($chosen | Where-Object { $rolesWithTimes -ccontains $_.Role }).Count -eq 0)) { $artifactUploads = @() }
     if ($Layout -cne 'Velociraptor' -or @($chosen | Where-Object { $_.Role -cin @('hive', 'Amcache hive') }).Count -eq 0) { $artifactMatches = @() }
     $recycleBinItems = @()
     if ($byRole.ContainsKey('Recycle Bin $I file') -and $byRole['Recycle Bin $I file'].Count -gt 0) { $recycleBinItems = @(Get-RecycleBinItem -StoredNames $deletedNames -Layout $Layout) }
@@ -819,6 +837,7 @@ function Select-FileToRead {
         UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
         Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
         ArtifactUploads = $artifactUploads; ArtifactMatches = $artifactMatches; RecycleBinItems = $recycleBinItems
+        StartupFiles = $startupFiles.ToArray()
     }
 }
 
@@ -841,6 +860,7 @@ function Invoke-FileChoice {
     $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Manifest = $chosen.Manifest; KapeLogs = $chosen.KapeLogs; Kape = $kapeRecord
         ArtifactUploads = $chosen.ArtifactUploads; ArtifactMatches = $chosen.ArtifactMatches }
     $Run.RecycleBinItems = $chosen.RecycleBinItems
+    $Run.StartupFiles = $chosen.StartupFiles
     $Run.FilesPassedOver = $chosen.NotRead
     $Run.KindsNotRead = $chosen.KindsNotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
@@ -1488,7 +1508,8 @@ function Get-UncollectedFile {
     # and Reason (the collector's own outcome) for the Warnings, Row for
     # not-read.csv, which has Detail too.
     # A row of one of $LatroOutcomesOfMany names no file: it is here, with no
-    # Rule, but for a folder that no rule's files are in or below. A stored file
+    # Rule, but for a folder that no rule's files are in or below. A file of a
+    # Startup folder that no tool reads is here with no Rule too. A stored file
     # that the collection does not hold is here as well. -EventLogFiles: as in
     # Select-FileToRead. Pure.
     param([object[]]$ManifestRows, [hashtable]$Intake, [object[]]$Rules, [string[]]$EventLogFiles)
@@ -1513,10 +1534,17 @@ function Get-UncollectedFile {
             $reason += ': what was there is not known'
         } else {
             $ruled = Find-FileRule -HostPath $record.Source -Rules $Rules -EventLogFiles $EventLogFiles
-            if ($null -eq $ruled) { continue }
-            $rule = $ruled.Rule
-            $installation = $ruled.Installation
-            $artefact = (Get-FileRole -Name $rule['Role'])['Artefact']
+            if ($null -ne $ruled) {
+                $rule = $ruled.Rule
+                $installation = $ruled.Installation
+                $artefact = (Get-FileRole -Name $rule['Role'])['Artefact']
+            } else {
+                # No tool reads it, so it has no Rule and no kind of file counts it.
+                if ($record.Source -notmatch '^[a-z]:\\.') { continue }
+                foreach ($folder in $StartupFolders) { if ($null -eq $installation) { $installation = Get-RuleInstallation -HostPath $record.Source -Rule $folder } }
+                if ($null -eq $installation) { continue }
+                $artefact = 'Startup folder file'
+            }
             if ($record.Entry -ne '') {
                 $item = 'not in the collection'
                 $reason = 'stored, by the collector''s record: "{0}"' -f $record.Outcome
@@ -1596,13 +1624,14 @@ function Set-CopiedAlways {
 }
 
 function Set-HostTime {
-    # Gives each file whose role's times are needed ($FileRoles, TimesKept) its
-    # own times on the host, and says in run.log how many have them.
+    # Gives each file whose role's times are needed ($FileRoles, TimesKept), and
+    # each of $Run.StartupFiles, its own times on the host, and says in run.log how
+    # many have them.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
     param([hashtable]$Run, $TimeRows)
     $rolesWithTimes = @($FileRoles | Where-Object { $_['TimesKept'] } | ForEach-Object { $_['Role'] })
-    $files = @($Run.FilesToRead | Where-Object { $rolesWithTimes -ccontains $_.Role })
+    $files = @($Run.FilesToRead | Where-Object { $rolesWithTimes -ccontains $_.Role }) + @($Run.StartupFiles)
     if ($files.Count -eq 0) { return }
     foreach ($file in $files) { $file.HostTimes = Get-FileHostTime -File $file -TimeRows $TimeRows -Layout ([string]$Run.Intake['Layout']) }
     $known = @($files | Where-Object { $null -ne $_.HostTimes }).Count

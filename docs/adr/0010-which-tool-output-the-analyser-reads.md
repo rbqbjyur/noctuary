@@ -118,6 +118,24 @@ see.
   are held together line by line. A row with no line, a line with no row, a
   line of another value and a key not tested each fail processing (added
   2026-12-31).
+- **A registry value that holds a time as its bytes.** Where the batch file
+  says so of an entry, RECmd writes the eight bytes as a time,
+  `yyyy-MM-dd HH:mm:ss.fffffff` in invariant mode, in UTC and with all seven
+  decimals (the project's test, against the plugins' own ISO 8601 times of the
+  same values). The times of devices are read so. The text RECmd writes unasked
+  for the same values follows the machine's culture and has no fraction (added
+  2027-01-01).
+- **Events read by their IDs, and the record numbers the log holds.** EvtxECmd
+  is given the event IDs a run uses and writes no other record. What tells
+  which autostart entry a start was of is the record before it and the one after,
+  so a record left out between them has to be told from one that is gone. The
+  analyser counts the records in each log's own chunks to check what EvtxECmd
+  read (ADR 0009), and keeps with the log which numbers they have: a number the
+  log holds and the output lacks is of another event. In the project's test on
+  the eleven such logs of ten collections, 13 of 540 starts could not be told
+  from the filtered output alone; with the numbers all were, as with the log
+  written out whole, which took a process of its own for each log and ten times
+  the lines (added 2027-01-01).
 - **CSV read.** AppCompatCacheParser, RBCmd, AmcacheParser, SrumECmd,
   SumECmd and WxTCmd, which write no JSON. Each runs in .NET's
   invariant globalisation mode (ADR 0009), and where it takes a time
@@ -178,6 +196,17 @@ see.
   TypedPaths and WordWheelQuery are read from RECmd's batch output, since their
   key's last write is given there; the bytes of a RecentDocs value are read by
   the analyser, and one in a form it does not know is counted as not read.
+- **USB disks** (added 2027-01-02). Of Partition/Diagnostic 1006 a row takes the
+  disk's state from the range its `IoctlSupport` is in, which differs by release; the
+  device from `ParentId`, never the event's own `SerialNumber`, which can be another
+  than the device's; the maker, model and size; and the serial number of each volume
+  from the boot sectors the event holds. Of the registry it takes each device's,
+  disk's and volume's first installation, last connection and last removal, the
+  volume's name from `Windows Portable Devices`, its letter from `MountedDevices`, its
+  serial number from `EMDMgmt` where no 1006 holds it, and the last write of each
+  user's key of it in `MountPoints2`. Each other value stays in the tool's output.
+  The time of a device's key is UTC on the releases the knowledge base holds it for;
+  on any other its zone is not known, and the row says so.
 
 ### Consequences
 
