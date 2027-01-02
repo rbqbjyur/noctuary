@@ -1067,8 +1067,9 @@ repeat on most rows and give the analyst nothing to act on.
     disk can stay in the port. A card taken out of its reader is none.
   - The registry's times join a record of the log where they lie as near to it as the
     knowledge base gives for each key. One with no such record is an action of its
-    own, with a caveat that any between are not recorded: our own reading, not
-    reviewed by the knowledge base, which gives way to its decision.
+    own, with a caveat that any between are not recorded: our own reading, which the
+    knowledge base at this release's commit does not hold. Its later decision on
+    such a time replaces it with the next commit taken.
   - `first time on record` stands only where a record of the first installation is on
     the first connection, and no installation before, in `Windows.old`, had the disk.
     Either will do: the registry's first installed time, or a driver record up to 60 s

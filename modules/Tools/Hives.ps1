@@ -22,7 +22,8 @@
 #                 apply is then a part read. The latest runs can be in the logs
 #                 alone: of four dirty SYSTEM hives read with and without them,
 #                 7 to 21 of the 41 to 65 BAM values differed, and no host fact
-#                 (the project's own measure); so can an entry set last
+#                 (the project's own measure). An autostart entry that was
+#                 set last can be in the logs alone too
 $HiveKinds = @(
     @{ NamePattern = '^SYSTEM$'; HiveType = 'System'; HoldsRuns = $true }
     @{ NamePattern = '^SOFTWARE$'; HiveType = 'Software'; HoldsRuns = $true }
