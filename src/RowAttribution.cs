@@ -15,8 +15,8 @@ namespace Noctuary.Helpers {
     // What a row's records put its action down to.
     public sealed class Attribution {
         public string[] Accounts = Empty.Texts; // each once, by its name, else its SID
-        public string Basis = "";               // "definitive" or "not determined"; "" where they settle nothing
-        public string Note = "";                // the reason of "not determined", else ""
+        public string Basis = "";               // "definitive", "most likely" or "not determined"; "" where they settle nothing
+        public string Note = "";                // the reason of "most likely" or "not determined", else ""
         public string[] Caveats = Empty.Texts;
     }
 
@@ -150,7 +150,8 @@ namespace Noctuary.Helpers {
                 if (facts.Note == "") { isLeftOpen = true; } else if (note == "") { note = facts.Note; }
             }
 
-            // The account that one record names for a program's start (Find-StartOrigin).
+            // The account that one record names for a program's start (Find-StartOrigin),
+            // or most likely for a task's update and the runs after it (Find-LikelyChange).
             if (row.NamedBy != null) {
                 Attribution named = ByNamingRecord(row);
                 if (named != null) { return named; }
@@ -327,9 +328,15 @@ namespace Noctuary.Helpers {
         private Attribution ByNamingRecord(Row row) {
             KeptRecord record = RowTimes.ReadRecord(row.NamedBy["Record"]);
             string field = PowerShellValue.ReadText(row.NamedBy["Field"]);
-            NamedAccount account = recordAccounts.InField(record, field);
+            string likely = PowerShellValue.Unwrap(row.NamedBy["Likely"]) as string;
+            // The part of an account that a record most likely names is not held: a "given" one.
+            NamedAccount account = likely == null ? recordAccounts.InField(record, field) : countedAccounts.OnSide(record, "given", new string[] { field });
             if (account == null) { return null; }
             Attribution found = Definitive(new List<NamedAccount> { account }, row);
+            if (likely != null) {
+                found.Basis = "most likely";
+                found.Note = likely;
+            }
             // The Subject of a 4688 whose Target is set.
             if (field == "SubjectUserName" && Array.IndexOf(record.Kinds, "Security 4688") >= 0 && LogonIdOf(record, "TargetLogonId") != "0" && !creatorShown) {
                 found.Caveats = new string[] { CreatorNotShown };

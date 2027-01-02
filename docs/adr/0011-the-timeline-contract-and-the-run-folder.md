@@ -268,9 +268,10 @@ searching, not reading, so it takes no time on row heights or colour
   account that acted, with an account acted on, or one a process runs
   as, in Details (reworded 2026-12-21: it had read "the accounts that
   acted", which for a logon could be taken as the requesting account,
-  often the computer's). `Attribution` is `definitive`, `active window
+  often the computer's). `Attribution` is `definitive`, `most likely
+  (...)` with its reason (added 2027-01-01), `active window
   (W12; W15)` naming the accounts output's active windows, or `not
-  determined (...)`; which of the three a row gets is under
+  determined (...)`; which of them a row gets is under
   "Attribution" below. `Tactics` and `Techniques` give each ID with its
   name, techniques strongest first; Tactics gives first the tactic the
   row's strongest technique serves in its action, then the row's other
@@ -470,7 +471,17 @@ searching, not reading, so it takes no time on row heights or colour
   nobody, with its time: the system updates tasks by itself. An update
   written with the task's creation counts as the creation (added
   2026-12-22), and its 140 stands on the creation's row (ADR 0012, added
-  2026-12-31). A service's start, a start that timed out and a driver's
+  2026-12-31). One case of an update that no 4702 shows is told: where its 140
+  names a user's account and the task's next run, its 100, was as another
+  one, with no creation, change or deletion of the task between, the update
+  and what follows from it (the runs until the next change, one that did not
+  start, a program they start) are put down to the account in the 140,
+  `most likely (...)`, never `definitive`. The knowledge base infers it from 4 changes, each
+  by schtasks /change with no account given, on staged hosts with Windows
+  Server 2022; a change of the account the task runs as was not read, and
+  could mislead it. A 140 that names the account the task then runs as tells
+  nothing (added 2027-01-01, the owner's decision of 2026-12-30).
+  A service's start, a start that timed out and a driver's
   load are likewise put down to whoever installed or last changed the
   service or driver, never to the accounts active then (added
   2026-12-22). A service's start takes the account of its installation,

@@ -812,7 +812,9 @@ there; any other action is that of the account in a field the knowledge base
 gives the acting role on that record, bar an account's lockout whose record names
 one of Windows' own accounts, which is nobody's, and a scheduled task's run: it is
 that of the account that created or last changed the task, never of one that the run's
-own records name, such as the one that asked for it to be stopped; and a
+own records name, such as the one that asked for it to be stopped (where only
+a 140 shows the change, most likely that of the account it names, and only if the task's
+next run was as another one: ADR 0011); and a
 service's start: it is that of the account that installed the service, where a
 record of the installation is tied to the start. A program's start that a task
 or the service manager made is attributed as that run or start is, and so is
@@ -842,8 +844,8 @@ MpCmdRun.exe or WmiPrvSE.exe, Windows' own files by their paths. A value
 of BAM's on the row leaves only the active windows of the account it names.
 
 **Attribution basis**:
-What a row's attribution rests on: definitive, by active window, or
-not determined.
+What a row's attribution rests on: definitive, most likely, by active window,
+or not determined.
 
 **Accounts output**:
 The analyser's output of the accounts that had active windows on the

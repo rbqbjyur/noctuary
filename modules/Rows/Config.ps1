@@ -234,6 +234,13 @@ $ProgramPathFields = @{
 # task's creation or last change is marked by.
 $TaskChangeVia = 'task creation or change'
 
+# Why an update of a task, and the runs after it, are put down to the account that
+# its 140 names, as most likely (Find-LikelyChange). {}: the update's time.
+$LikelyChangeNotes = @{
+    Change = 'the record names the account, and the task''s next run was as another one'
+    Run = 'the record of the task''s last change ({}) names the account, and the next run was as another one'
+}
+
 # What the row of a service's start takes from the service's installation is
 # marked by, and why such a start is not determined (Find-ServiceInstall); {}:
 # the time of the change of the start type.
