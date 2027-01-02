@@ -339,7 +339,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     which names the memory dump;
   - a record of Defender's history cleared (1013) reads `Microsoft Defender removed its
     history older than <time>`: the time is the purge's cut-off, which Defender sets as a
-    matter of course;
+    matter of course. Older platforms of Defender write it in the host's local time with no
+    zone: it is given in UTC, by the host's offset when the record was written, with the
+    record's own text in Details. Where that does not fit the record, or the host's zone is
+    not known, it stays as written, and a caveat says that its zone is not known;
   - a driver's service counts as added with a device (UserPnp 20003) only where the
     installation did not update one that was there;
   - the start of the process of a scheduled task (Task Scheduler 129) is read, and stands
@@ -387,7 +390,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Some rows say more plainly what their records show; the rows themselves are the same:
   - a request for a Kerberos ticket (Security 4768) reads `A Kerberos ticket-granting
     ticket was requested for X from Y`, a check over NTLM (4776) `X's credentials were
-    checked over NTLM, from Y`. Both read `X's credentials were checked by the host
+    checked over NTLM, from Y`. Both had read `X's credentials were checked by the host
     authoritative for them`. Neither says whether it was refused, which Details do;
   - `A network logon by X$ from Y`, no longer `by account X$, whose name ends in $`;
   - a clock change in the manner of the Windows Time service says by how much, and no

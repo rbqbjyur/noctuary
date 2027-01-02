@@ -760,6 +760,7 @@ $FieldLabels = @(
     @{ Label = 'New time zone'; Field = 'Time Zone'; RecordKinds = @('TZUtil 20001') }
     @{ Label = 'Time delta in milliseconds'; Field = 'TimeDeltaInMs'; RecordKinds = @('Kernel-General 1') }
     @{ Label = 'Timestamp given'; Field = 'Timestamp'; RecordKinds = @('Defender 1013') }
+    @{ Label = 'Timestamp in the record, the host''s local time'; Field = 'TimestampAsWritten'; RecordKinds = @('Defender 1013') }
     @{ Label = 'Time zone bias in minutes'; Field = 'TimeZoneBias'; RecordKinds = @('Kernel-General 1') }
     @{ Label = 'Token elevation type'; Field = 'TokenElevationType'; RecordKinds = @('Security 4688') }
     @{ Label = 'Server supports SSL'; Field = 'TraceMessage'; RecordKinds = @('RDPClient 1028') }

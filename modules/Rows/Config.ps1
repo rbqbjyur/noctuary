@@ -309,6 +309,12 @@ $ProgramCredentialLogons = @(
     @{ LogonTypes = @('2', '11'); LogonProcess = 'CredPro '; Program = 'consent.exe' } # an elevation prompt
 )
 
+# How long before its record the time lies up to which Defender removed its
+# history (Defender 1013), and to within how much (the knowledge base's,
+# inferred: so in every record read).
+$RemovedHistoryAge = [TimeSpan]::FromDays(15)
+$RemovedHistoryAgeWithin = [TimeSpan]::FromSeconds(2)
+
 # The caveat of a row that stands later than rows written after it, since the
 # clock was then set back (Invoke-SetBackCaveat): ' by ' or ' by at least ' and
 # by how much follow, which the overview's count leaves out.

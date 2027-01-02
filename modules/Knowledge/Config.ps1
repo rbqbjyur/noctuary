@@ -1107,7 +1107,9 @@ $AttemptLabels = @(
 # And of a task's action that failed the task and the action: the knowledge base
 # ranks the error and the run alone, and where the log no longer holds the run's
 # other records, nothing else on the row says which task it was.
+# And up to when Defender removed its history, the text that was converted.
 $OwnDetailFields = @(
+    @{ Action = 'malware history deleted'; RecordKind = 'Defender 1013'; Field = 'TimestampAsWritten'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'CandidatePath'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'RunCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'UserAssist value'; Field = 'LaunchCount'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }

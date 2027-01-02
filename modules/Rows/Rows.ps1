@@ -295,6 +295,33 @@ function Set-SmbServer {
     if ($Fields.ContainsKey('ShareName') -and [string]$Fields['ShareName'] -cmatch '\A\\([^\\]+)\\') { $Fields['OtherServer'] = $Matches[1] }
 }
 
+function Set-RemovedHistoryTime {
+    # Up to when Defender removed its history (Defender 1013, Timestamp), in
+    # UTC where the text has no zone: month/day/year in the host's local time,
+    # at the offset in force when the record was written (the knowledge base's,
+    # inferred); the text stays as the field TimestampAsWritten. It is so read
+    # only where that puts it $RemovedHistoryAge before the record, which also
+    # shows that the host's zone was this one then; else it stays as it is, and
+    # the record says so. -ExaminedHost: src\ExaminedHost.cs. -KnownUtc: the
+    # record's own time is.
+    param([hashtable]$Record, $ExaminedHost, [bool]$KnownUtc)
+    $text = [string]$Record['Fields']['Timestamp']
+    if ($text.Length -eq 0 -or $text.EndsWith('Z', [StringComparison]::Ordinal)) { return }
+    $invariant = [System.Globalization.CultureInfo]::InvariantCulture
+    $time = [DateTime]::MinValue
+    $written = $null
+    if ($null -ne $Record['Time']) { $written = $ExaminedHost.FindLocalTime($Record['Time'], $KnownUtc) }
+    if ($null -ne $written -and [DateTime]::TryParseExact($text, 'M/d/yyyy h:mm:ss tt', $invariant, [System.Globalization.DateTimeStyles]::None, [ref]$time)) {
+        $time -= [DateTimeOffset]::Parse($written, $invariant).Offset
+        if (($Record['Time'] - $time - $RemovedHistoryAge).Duration() -le $RemovedHistoryAgeWithin) {
+            $Record['Fields']['TimestampAsWritten'] = $text
+            $Record['Fields']['Timestamp'] = $time.ToString('yyyy-MM-ddTHH:mm:ssZ', $invariant)
+            return
+        }
+    }
+    $Record['Caveat'] = 'time: the Timestamp given is of unknown zone'
+}
+
 function Add-ClockStep {
     # By how much and which way a record says the host's clock was set, as its
     # field ClockStep; none where either time cannot be read. -ClockField: a
@@ -427,7 +454,8 @@ function Test-HeldOnRelease {
 function Get-UtcField {
     # The times known to be UTC on the host's release: a HashSet of
     # '<own kind>|<field>', '|TimeCreated' for that one. A field's rows of
-    # $TimeFields name its releases together; a 'not held' one names none.
+    # $TimeFields name its releases together; a 'not held' one and one 'by its
+    # text' name none.
     # -Between: the two releases around the build of a host whose release is not
     # known by name (Get-ReleaseNeighbour), or none: a field that both hold.
     # Pure.
@@ -436,7 +464,7 @@ function Get-UtcField {
     if ($null -ne $Between -and $Between.Count -gt 0) { $asked = $Between }
     $releasesByField = New-Object 'System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[string]]'
     foreach ($row in $TimeFields) {
-        if ($row['Verdict'] -ceq 'not held') { continue }
+        if ($row['Verdict'] -cin 'not held', 'by its text') { continue }
         $key = $row['RecordKind'] + '|' + $row['Field']
         if (-not $releasesByField.ContainsKey($key)) { $releasesByField[$key] = New-Object 'System.Collections.Generic.List[string]' }
         $releasesByField[$key].AddRange([string[]]$row['Releases'])
@@ -789,13 +817,14 @@ function Invoke-RecordKind {
     $eventRecords = $CompiledHelperTypes['EventRecordKinds']::new($Run.EventRecords, (New-PayloadSerializer), $records, $recordsByKind, $timesNotRead)
     $eventRecords.Kinds = $kindIndex
     $eventRecords.PreviousKinds = $previousKindIndex
-    $eventRecords.KindsWithMadeValues = [System.Collections.Generic.HashSet[string]]::new([string[]]@($dataParts.Keys; $clockFields.Keys; 'TaskScheduler 202'; 'SMBClient 30803'; 'SMBClient 31010'))
+    $eventRecords.KindsWithMadeValues = [System.Collections.Generic.HashSet[string]]::new([string[]]@($dataParts.Keys; $clockFields.Keys; 'TaskScheduler 202'; 'SMBClient 30803'; 'SMBClient 31010'; 'Defender 1013'))
     $eventRecords.HeaderValues = $headerValues
     $eventRecords.PayloadTimes = $payloadTimes
     if ($null -ne $Run.DateWindow) {
         $window = $Run.DateWindow
         $eventRecords.SetDateWindow($window.Start, $window.End, $window.MarginStart, $window.MarginEnd, (Get-PlacingField -Traces $Run.HeldTraces), $Run.UtcFields)
     }
+    $examinedHost = $CompiledHelperTypes['ExaminedHost']::new($Run.HostFacts)
     while ($true) {
         try { $hasValuesToMake = $eventRecords.GiveToMadeValues($counts, $stop) } catch {
             $read = $eventRecords.PayloadInHand
@@ -810,6 +839,7 @@ function Invoke-RecordKind {
         if ($ownKind -ceq 'Application Hang 1002') { Add-HangKind -Fields $record['Fields'] }
         if ($ownKind -ceq 'TaskScheduler 202') { Set-FailedActionName -Fields $record['Fields'] }
         if ($ownKind -cin 'SMBClient 30803', 'SMBClient 31010') { Set-SmbServer -Fields $record['Fields'] }
+        if ($ownKind -ceq 'Defender 1013') { Set-RemovedHistoryTime -Record $record -ExaminedHost $examinedHost -KnownUtc $Run.UtcFields.Contains('|TimeCreated') }
         if ($clockFields.ContainsKey($ownKind)) { Add-ClockStep -Record $record -ClockField $clockFields[$ownKind][0] }
     }
     $given = @{ Run = $Run; Records = $records; RecordsByKind = $recordsByKind; TimesNotRead = $timesNotRead; TracesByKind = $tracesByKind }
