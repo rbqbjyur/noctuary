@@ -277,6 +277,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Windows folder, with their number and their paths. A file elsewhere, one in the
   Windows folder's `Temp`, one recorded alone and one with an indicator match keep a
   row of their own. The overview counts the entries beside the rows.
+- The row of a Windows error report names the program after the event's name, for the
+  events whose first parameter is one: `A Windows Error Reporting report was created:
+  APPCRASH of a.exe`. The report of a packaged app that crashed or hung (`MoAppCrash`,
+  `MoAppHang`, `MoAppHangXProc`) names no program, so its row names the app's package:
+  `MoAppHang of app package <full name>`. Details now give that package as `P1` where the
+  record's values have no names too, and a case indicator that is that full name meets
+  such a row. The row of any other event reads as before.
 - A program's path in the Descriptor is its file name: `Process a.exe was created from
   explorer.exe`. Details have the whole path, now on every such row. The Descriptor
   keeps the path where the folder is what an indicator or a known normal case tests, or

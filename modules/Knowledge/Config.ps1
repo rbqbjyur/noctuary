@@ -728,6 +728,10 @@ $HandHeldTables = @{
         @{ Name = 'Security 4634 type 2, 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4634; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
         # The 1033 is written for a failed installation too: 0 is success.
         @{ Name = 'MsiInstaller 1033 where Status is 0'; Provider = 'MsiInstaller'; EventId = 1033; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+        # By the event's name: the first parameter of the one is a program's file
+        # name, of the other the full name of an app's package.
+        @{ Name = 'Windows Error Reporting 1001 about a program'; Provider = 'Windows Error Reporting'; EventId = 1001; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+        @{ Name = 'Windows Error Reporting 1001 about a packaged app'; Provider = 'Windows Error Reporting'; EventId = 1001; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
         # Shows no action: which drive letter a volume's device number stands for
         # (VolumeLetters.cs).
         @{ Name = 'Ntfs 98'; Provider = 'Microsoft-Windows-Ntfs'; EventId = 98; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
@@ -736,6 +740,12 @@ $HandHeldTables = @{
         @{ RecordKind = 'Security 4624 type 2, 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'documented'; RestsOn = 'what the code means' }
         @{ RecordKind = 'Security 4634 type 2, 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'documented'; RestsOn = 'what the code means' }
         @{ RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Status'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'what the code means' }
+        @{ RecordKind = 'Windows Error Reporting 1001 about a program'; Field = 'EventName'; Test = 'in'; AnyCase = $true; Grade = 'inferred'; RestsOn = 'what the code means'
+           Values = @(
+               'APPCRASH', 'BEX', 'BEX64', 'CLR20r3', 'AppHangB1', 'RADAR_PRE_LEAK_64', 'RADAR_PRE_LEAK_WOW64', 'crashpad_log', 'SkyDriveClientError',
+               'FaultTolerantHeap', 'MSHTMLLAYOUTHARDASSERT'
+           ) }
+        @{ RecordKind = 'Windows Error Reporting 1001 about a packaged app'; Field = 'EventName'; Test = 'in'; Values = @('MoAppCrash', 'MoAppHang', 'MoAppHangXProc'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'what the code means' }
     )
     TakenInRules = @(
         @{ Name = 'logoff (Security 4634), part of interactive, unlock, remote interactive or cached interactive logon'; Action = 'logon'; RightAction = 'logoff'
@@ -1284,6 +1294,9 @@ $OwnDescriptorPieces = @(
     @{ Action = 'software installation finished'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 2; InsteadOfLabel = $false; Text = ' {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Version'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 3; InsteadOfLabel = $false; Text = ', status {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Status'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    # An app's report names no program, so its package is said to be one.
+    @{ Action = 'Windows error report created'; Piece = 90; InsteadOfLabel = $false; Text = ' of {}'; FieldPlace = 1; RecordKind = 'Windows Error Reporting 1001 about a program'; Field = 'P1'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows error report created'; Piece = 91; InsteadOfLabel = $false; Text = ' of app package {}'; FieldPlace = 1; RecordKind = 'Windows Error Reporting 1001 about a packaged app'; Field = 'P1'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     # The host back into hibernation straight after a timer's wake, which the row
     # of the entry has taken in (Add-TimerWakePair): no other hibernation's row
     # takes in a Kernel-Power 107, and every such wake has one.
