@@ -566,7 +566,13 @@ searching, not reading, so it takes no time on row heights or colour
   was given. A script can install under the account of a user who did
   not act. One of Windows' own accounts there, or none, leaves the row
   `not determined (...)` (added 2026-12-31, the owner's decision of
-  2026-12-29). An account's lockout (4740) is Windows' own answer to refused
+  2026-12-29). So is a WinRM client's session or failed request (WinRM 6,
+  142 and 161) put down to the account in its record's header where that
+  is a user's: the account the asking program ran as, whichever account's
+  credentials it gave, which the row's caveat says is not that the person
+  did it. Any other account there changes nothing (the knowledge base,
+  inferred; added 2027-01-01).
+  An account's lockout (4740) is Windows' own answer to refused
   logons: where its record names one of Windows' own accounts as acting, as a
   rule SYSTEM under the computer's name, the row is `not determined (...)`,
   since the knowledge base does not hold a tie from the lockout to the
