@@ -286,6 +286,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   a.exe was running as WKS07\anna`. It was `WKS07\anna (S-1-5-21-...)`, which Details
   keep. Where the input gives no name, the SID stays. A case indicator meets such a row
   by the account's name as well as by its SID.
+- The SID in an event's header has its account's name before it in Details, where the
+  input gives one and no other entry there names the account: `Record header user SID:
+  WKS07\anna (S-1-5-21-...)`, and so under `Acting account SID`. It was the SID alone.
+  The row's Account, Attribution and indicator matches are as before.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files
