@@ -1480,7 +1480,7 @@ $GapStatements = @(
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
        Statement = 'Who changed a service''s start type (7040) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it. A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down to the user its record''s header names, who need not have acted: a script can install under a user''s account.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
-       Statement = 'The account a task''s 106 or 140 names can be the one the task runs as or another, and the record does not tell which: who registered or updated the task is the account of a 4698 or 4702 of the same act, where there is one.' }
+       Statement = 'The account a task''s 106 or 140 names can be the one the task runs as or another, and the record does not tell which: who registered or updated the task is the account of a 4698 or 4702 of the same act, where there is one. Where a 140 names a user''s account and the task''s next run was as another, that the user''s account made the change is inferred, from changes by schtasks /change on Windows Server 2022, and the change and the runs after it read ''most likely''; that the person did it is not shown.' }
     @{ Items = @('ses-xref-account-not-held', 'xref-other-activities'); Met = @('attribution by active window', 'an account not determined')
        Statement = 'A row whose record gives a logon ID and no account does not name the account behind that logon ID: look it up in the Logon session column of the accounts output.' }
     @{ Items = @(); Met = @('always')

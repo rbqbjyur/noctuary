@@ -24,7 +24,7 @@ namespace Noctuary.Helpers {
             }
             string attribution = row.AttributionBasis;
             if (attribution == "active window") { attribution += " (" + string.Join("; ", row.ActiveWindows) + ")"; }
-            else if (attribution == "not determined") { attribution += " (" + row.AttributionNote + ")"; }
+            else if (attribution == "most likely" || attribution == "not determined") { attribution += " (" + row.AttributionNote + ")"; }
             string[] cells = {
                 time, localTime, row.Criticality, string.Join(" > ", examinedHost.HostsOf(row)), string.Join("; ", row.Accounts), attribution,
                 string.Join("; ", row.Tactics), descriptor, "", string.Join("; ", row.Techniques), string.Join("; ", IndicatorsOf(row)),
