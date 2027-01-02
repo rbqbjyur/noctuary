@@ -337,7 +337,12 @@ searching, not reading, so it takes no time on row heights or colour
   by its SID; a group's member given so has its name before the SID,
   `name (SID)`, in Details too (added 2026-12-22, extended 2026-12-22),
   and its name alone in the Descriptor, as has the account a program ran
-  as; with no name known the SID stays there (amended 2026-12-31). A SID
+  as; with no name known the SID stays there (amended 2026-12-31). The
+  SID in an event's header has its account's name before it in Details
+  in the same way, unless another entry there names that account: it can
+  be the only account a row's records give. The name puts nobody in
+  Account: on many kinds of record that SID does not settle who acted
+  (added 2027-01-01). A SID
   that is part of a path, a key or a file's name is left as it is. A
   logon session's
   account has the name its logoff writes where that is another than the
