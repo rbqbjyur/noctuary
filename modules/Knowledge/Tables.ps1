@@ -634,6 +634,28 @@ $TableShapes = @{
     # Stage 3: 4-accounts
     AccountsColumns = @{ Form = 'strings' }
     ProgramsColumns = @{ Form = 'strings' }
+    AutostartColumns = @{ Form = 'strings' }
+    AutostartNoiseColumns = @{ Form = 'strings' }
+    AutostartPlaces = @{
+        Form   = 'rows'
+        Fields = @{
+            Place = 'string'; Hive = 'one of: Software, NtUser, folder'; Fact = 'string'; Key = 'string'; Below = 'one of: none, one key, any key'; ValueNamed = 'string'; StartsAt = 'string'
+            Approved = 'string'; ReadsSigns = 'boolean'; SignsLeftOut = 'string-list'; Technique = 'string'; Caveat = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+    PolicyScriptStarts = @{
+        Form   = 'rows'
+        Fields = @{ Key = 'string'; StartsAt = 'string'; OfUser = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+    AutostartTechniques = @{
+        Form   = 'rows'
+        Fields = @{ Technique = 'string'; Name = 'string' }
+    }
+    AutostartReleasesRead = @{ Form = 'strings' }
+    OrdinaryAutostartEntries = @{
+        Form   = 'rows'
+        Fields = @{ Place = 'string'; Name = 'string'; Command = 'string'; Releases = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
     AccountsNoiseColumns = @{ Form = 'strings' }
     LogonTypes = @{
         Form   = 'rows'

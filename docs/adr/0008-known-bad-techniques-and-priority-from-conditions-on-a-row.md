@@ -387,7 +387,22 @@ name on every row would not help an analyst read it (added
   says that the file was there, never that it ran, and gives the line the
   indicator's level. Case indicators are read on the lines of the files
   output too, by the path or address and its last part (added 2026-12-31;
-  ADR 0011); no other indicator is, since such a line shows no action. A row
+  ADR 0011); no other indicator is, since such a line shows no action. On an
+  autostart entry (ADR 0011) case indicators are read by its name, command and path, a
+  shortcut's target and arguments (added 2027-01-02). An entry of the registry that
+  is not ordinary (ADR 0005) is tested against two kinds of indicator too: those of a
+  process's creation that its command line and path alone can meet, as on a command
+  of the Run box, and those of a registry value set that say something of its data (the
+  knowledge base, inferred). One that the place alone could meet is not read, since
+  every entry there would match, and one of a program in a suspicious folder is not
+  read on `RunOnce` and `RunOnceEx`, where a set-up starts its own next step from a Temp
+  folder: the overview says so where there is such an entry. Such a match says what
+  Windows is set to start, never that it started, and of an entry switched off only
+  that the command stands there; no match is no all-clear. Load, a user's logon script and a
+  policy's scripts, and the files of a Startup folder, are tested against case
+  indicators alone. Where an indicator of medium or higher matches, the entry has the
+  technique of its place, as what it would be if its program is hostile; the overview
+  names each indicator that matched, with its rule's author (added 2027-01-02). A row
   matching one has an indicator match, is never
   dropped by a noise rule, and is critical. A file that cannot be read,
   or a line holding a control character, is refused before the run

@@ -84,7 +84,7 @@ $DisplayRows = @(
             'counting the days with a logon' = ''; 'finding the active windows' = ''; 'folding the refused logons' = 'rows'; 'accounting for the records' = 'records' } }
     @{ Name = 'Indicators and noise'; Tool = $null; Tells = $true; Steps = @{
             'testing the indicators' = 'rows'; 'testing the case indicators on the programs' = ''; 'testing the indicators on the programs' = ''
-            'testing the case indicators on the files' = ''
+            'testing the case indicators on the files' = ''; 'testing the indicators on the autostart entries' = ''
             'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
             'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
             'attributing by active window' = 'rows'; 'finding the rows from before the clock was set back' = ''

@@ -39,13 +39,13 @@ Export-ModuleMember -Function @(
     'Group-TableRow', 'Invoke-HiveBatchFileReading', 'Invoke-KnowledgeFileReading', 'Invoke-RulesFileReading', 'New-ClauseStore', 'New-ReadyTest', 'New-RunFieldReading'
     'Test-HostFolderValue', 'Test-StringList', 'Test-WindowsOwnSid'
 ) -Variable @(
-    'ActionKinds', 'ActionLevels', 'ActionsOfSeveralRecords', 'ActionTraces', 'AttemptLabels', 'AttemptRuns', 'AttributionFields', 'BroaderActions', 'CarriedOutActions', 'CleanInstallTasks'
+    'ActionKinds', 'ActionLevels', 'ActionsOfSeveralRecords', 'ActionTraces', 'AttemptLabels', 'AttemptRuns', 'AttributionFields', 'AutostartPlaces', 'AutostartReleasesRead', 'AutostartTechniques', 'BroaderActions', 'CarriedOutActions', 'CleanInstallTasks'
     'ClockFields', 'CrossReferences', 'DataParts', 'DescriptorPieces', 'DetailFields', 'DetectionRules', 'EitherActionRecords', 'EventLogs'
     'EventsToRead', 'FieldRoles', 'GapConditionValues', 'GapStatements', 'GroupConditions', 'HeaderFields', 'HiveBatchFile', 'HiveReadFact'
     'HostRoleTests', 'HostRoleWords', 'IdentifierValues', 'Indicators', 'IndicatorsLeftOut', 'IndicatorTests', 'JoinRules', 'KindsWithNoRow'
     'KnowledgePointInTime', 'KnownNormalCases', 'LogonSessionEndedVia', 'LogonTypes', 'MessageReferences', 'MessageTexts', 'NoiseContext'
-    'NoiseRules', 'NoStrings', 'NotDeterminedActions', 'NotDeterminedPrograms', 'OpenValueLabels', 'OtherRecordKinds', 'OwnDescriptorPieces', 'OwnDetailFields'
-    'OwnDetailOrder', 'PatternTimeLimit', 'ProgramFields', 'ProgramNames', 'ReadableReleases', 'RecordKinds', 'RecordKindTests', 'RecordParts'
+    'NoiseRules', 'NoStrings', 'NotDeterminedActions', 'NotDeterminedPrograms', 'OpenValueLabels', 'OrdinaryAutostartEntries', 'OtherRecordKinds', 'OwnDescriptorPieces', 'OwnDetailFields'
+    'OwnDetailOrder', 'PatternTimeLimit', 'PolicyScriptStarts', 'ProgramFields', 'ProgramNames', 'ReadableReleases', 'RecordKinds', 'RecordKindTests', 'RecordParts'
     'RecordUses', 'ReleaseBuilds', 'RuleSets', 'RulesFileTables', 'ServiceFiles', 'SharedFieldNames', 'SpecialValues', 'Tactics', 'TakenInRules', 'Techniques', 'TechniqueTies'
     'TieStrengths', 'TimeFields', 'ToolCsvForms', 'ValueMeanings', 'VelociraptorCollectionRoot', 'WindowEdges', 'WindowsOwnSids', 'WindowsVolumeUse', 'WrittenAt'
 )

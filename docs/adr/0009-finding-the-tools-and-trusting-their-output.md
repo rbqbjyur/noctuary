@@ -328,10 +328,9 @@ time on provenance alone.
   what dates it, so both readings of a dirty hive are kept where it alone
   differs. In a Startup folder a shortcut is read by LECmd, as anywhere else;
   of any other file there the name, the place and the times are taken from the
-  collection, and no tool is given it. No row is made yet of what is about autostart
-  entries, and the overview counts those values and files as `not made into
-  rows by this build` (added 2027-01-01; amended 2027-01-02: it said so of USB
-  storage too).
+  collection, and no tool is given it. What is about USB disks makes rows (ADR 0012),
+  and the values and files of autostart entries have an output of their own (ADR
+  0011; both added 2027-01-02).
 - **Hives and their transaction logs.** Each hive is read with its
   logs applied where they are in the input. RECmd's own lines show
   which hives it found holding changes not yet written into them and

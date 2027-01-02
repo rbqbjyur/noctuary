@@ -26,12 +26,12 @@ foreach ($part in 'ActionRows', 'ActiveWindows', 'AutostartEntries', 'AutostartS
 Export-ModuleMember -Function @(
     'Add-MeetingAttempt', 'Add-OpenedCount', 'Add-RowCaveat', 'ConvertTo-IpAddress', 'ConvertTo-TimeText', 'Get-ActionAndBroader', 'Get-FileNameCount'
     'Get-HostKindTest', 'Get-LogonTypeOfLogoff', 'Get-LoneSidField', 'Get-ProgramCaveat', 'Get-ProgramCount', 'Get-ProgramFileName', 'Get-QualifiedNameField', 'Get-RecordProgram'
-    'Get-RecordWithTakenIn', 'Get-RowPlace', 'Get-RowSource', 'Get-RowValue', 'Get-RunBoxReading', 'Get-RunBoxSignLogText', 'Get-ShownRow'
+    'Get-RecordWithTakenIn', 'Get-RowPlace', 'Get-RowSource', 'Get-RowValue', 'Get-RunBoxProgram', 'Get-RunBoxReading', 'Get-RunBoxSignLogText', 'Get-ShownRow'
     'Get-UnknownVolumeCount', 'Get-WindowsPlaceByInstallation', 'Get-WrittenRow', 'Invoke-ActionRow', 'Invoke-ActiveWindow', 'Invoke-AutostartStart', 'Invoke-CrossReference', 'Invoke-FileValue'
     'Invoke-LogonSession', 'Invoke-OpeningStart', 'Invoke-RecordAccount', 'Invoke-RecordedFileFold', 'Invoke-RecordJoin', 'Invoke-RecordKind', 'Invoke-RefusedLogonRun', 'Invoke-RowAccount'
     'Invoke-RowDateWindow', 'Invoke-RowPair', 'Invoke-SetBackCaveat', 'Invoke-SrumAccount', 'Invoke-TakenInRow', 'Invoke-UnnamedProgram', 'Invoke-UsbDiskAttribution', 'Invoke-UseJoin'
     'Invoke-WindowAttribution', 'New-KeptRecord', 'New-Match', 'New-Row', 'Test-HeldOnRelease', 'Test-ProvedPath', 'Test-SameVolume', 'Test-WindowsVolume'
 ) -Variable @(
-    'ActionPeriods', 'ConnectionEndedVia', 'FileValueSources', 'NetworkLogonAloneCaveat', 'NoObjects', 'PasswordGiverCaveat', 'PeriodCaveats'
+    'ActionPeriods', 'ConnectionEndedVia', 'DesktopIniRule', 'FileValueSources', 'NetworkLogonAloneCaveat', 'NoObjects', 'OrdinaryEntryRule', 'PasswordGiverCaveat', 'PeriodCaveats'
     'ProgramCredentialsAloneCaveat', 'ProgramEntryFates', 'ProgramPathFields', 'ProgramSources', 'ServicePathAloneCaveat', 'SetBackCaveat', 'SrumUse', 'TaskChangeVia'
 )

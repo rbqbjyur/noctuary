@@ -123,6 +123,8 @@ function New-RunState {
                                     # Latest the time it had happened by, or $null; Record the tool's
         UntimedFiles  = @()         # the lines of the files output, @{ Items; NamedByRow; Matches; Note; DroppedBy }: Items of FileLines, one item of one user
                                     # (Invoke-UntimedFile); a List[object] once made
+        AutostartEntries = @()      # what starts a program at a start of Windows, a logon or the like: a List[object] of New-AutostartEntry's once made
+        AutostartCounts = @{ Read = 0; OnLine = 0; State = 0; NoCommand = 0; Idle = 0; FilesRead = 0; FilesOnLine = 0; FilesIdle = 0 } # the values and files read for them, by what became of each
         SrumUseTables = @()         # SRUM's application resource use and network use as read, @{ File; Table; OutputFile; Read }; @() once in Records
         UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; NetworkAlone }
         UsePeriods    = $null       # the bounds of each period of use, by its record's Id (Read-SrumUse)
@@ -208,6 +210,7 @@ function New-RunState {
                                     # dictionary; $null with no -IndicatorPath
         CaseIndicatorLines = $null  # and to the lines of the programs output it is on: as CaseIndicatorRows; $null with none tested
         CaseIndicatorFileLines = $null # and to the lines of the files output it is on: as CaseIndicatorLines
+        CaseIndicatorEntryLines = $null # and to the autostart entries it is on: as CaseIndicatorLines
         CaseIndicatorAttempts = $null # and to the attempts those rows stand for, a row of one being one: as CaseIndicatorRows
         ClearedSigns  = @()         # the signs known ordinary forms took off rows, @{ Indicator; Form; Grade; RestsOn; Rows }: a
                                     # List[object] once made

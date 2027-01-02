@@ -52,7 +52,9 @@
     into a row, put down to an account where the records or the active
     windows allow it, tested against the indicators and rated. Rows a noise
     rule names go to the noise file. The run folder then holds the timeline,
-    the noise file, the accounts output, its noise file and the overview, as
+    the noise file, the accounts output, its noise file, the autostart
+    entries output (what starts a program at a start of Windows or a logon,
+    bar services and scheduled tasks), its noise file and the overview, as
     CSV, as JSON Lines and as two ODS workbooks for LibreOffice Calc, the
     noise files in the second; one of these forms, or several.
 
@@ -237,7 +239,8 @@
     file. Never prompted for.
 .PARAMETER Ods
     Also write the outputs as two workbooks for LibreOffice Calc:
-    <host>_noctuary.ods (overview, timeline, accounts) and <host>_noise.ods.
+    <host>_noctuary.ods (overview, timeline, accounts, programs, files and
+    autostart entries) and <host>_noise.ods.
     An output with more rows than Calc opens goes on in further sheets.
 .PARAMETER JsonLines
     Also write the outputs in the JSON Lines form.
@@ -961,6 +964,7 @@ try {
     Invoke-RunStep 'testing the case indicators on the programs' { Invoke-ProgramIndicator -Run $Run }
     Invoke-RunStep 'testing the indicators on the programs' { Invoke-ProgramSign -Run $Run }
     Invoke-RunStep 'testing the case indicators on the files' { Invoke-FileIndicator -Run $Run }
+    Invoke-RunStep 'testing the indicators on the autostart entries' { Invoke-AutostartSign -Run $Run }
 
     # Stage 2: 2-correlator
     Invoke-RunStep 'testing conditions over several actions' { Invoke-ConditionGroup -Run $Run }

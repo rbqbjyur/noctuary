@@ -426,7 +426,8 @@ with it. Case indicators are given beside it.
 A literal value the analyst gives a run for one case, such as a file
 name, an address or an account, matched against the values of the
 run's rows before any noise rule drops one, against the programs of the
-programs output and against the items of the files output. The knowledge base keeps
+programs output, the items of the files output and the autostart entries. The
+knowledge base keeps
 the word and never holds one.
 _Avoid_: IoC
 
@@ -1012,6 +1013,19 @@ The analyser's output of the files, folders and addresses that a record
 names with no time of its own and no row names, a line for each item of a
 user. They have no place on the timeline.
 _Avoid_: opened files, browser history
+
+**Autostart entry** *(provisional: the knowledge base has no word yet)*:
+What makes Windows start a program by itself at one of its own starts, a
+logon or a logoff: a value of the registry, or a file in a Startup folder.
+Services and scheduled tasks do so too and are not called that here.
+_Avoid_: persistence, ASEP, startup item
+
+**Autostart entries output**:
+The analyser's output of the autostart entries, a line each, whatever the
+date window; those that a clean install of Windows has are in its noise
+file. They have no place on the timeline there: a key's last write is not
+when one of its entries was set.
+_Avoid_: persistence output
 
 **Overview**:
 The analyser's output that sums up one run for the analyst: the host

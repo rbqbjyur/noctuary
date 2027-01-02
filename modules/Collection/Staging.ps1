@@ -861,7 +861,6 @@ function Invoke-FileChoice {
         ArtifactUploads = $chosen.ArtifactUploads; ArtifactMatches = $chosen.ArtifactMatches }
     $Run.RecycleBinItems = $chosen.RecycleBinItems
     $Run.StartupFiles = $chosen.StartupFiles
-    if ($Run.StartupFiles.Count -gt 0) { $Run.OpenedCounts['not made into rows by this build'] += $Run.StartupFiles.Count }
     $Run.FilesPassedOver = $chosen.NotRead
     $Run.KindsNotRead = $chosen.KindsNotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
@@ -1509,7 +1508,8 @@ function Get-UncollectedFile {
     # and Reason (the collector's own outcome) for the Warnings, Row for
     # not-read.csv, which has Detail too.
     # A row of one of $LatroOutcomesOfMany names no file: it is here, with no
-    # Rule, but for a folder that no rule's files are in or below. A stored file
+    # Rule, but for a folder that no rule's files are in or below. A file of a
+    # Startup folder that no tool reads is here with no Rule too. A stored file
     # that the collection does not hold is here as well. -EventLogFiles: as in
     # Select-FileToRead. Pure.
     param([object[]]$ManifestRows, [hashtable]$Intake, [object[]]$Rules, [string[]]$EventLogFiles)
@@ -1534,10 +1534,17 @@ function Get-UncollectedFile {
             $reason += ': what was there is not known'
         } else {
             $ruled = Find-FileRule -HostPath $record.Source -Rules $Rules -EventLogFiles $EventLogFiles
-            if ($null -eq $ruled) { continue }
-            $rule = $ruled.Rule
-            $installation = $ruled.Installation
-            $artefact = (Get-FileRole -Name $rule['Role'])['Artefact']
+            if ($null -ne $ruled) {
+                $rule = $ruled.Rule
+                $installation = $ruled.Installation
+                $artefact = (Get-FileRole -Name $rule['Role'])['Artefact']
+            } else {
+                # No tool reads it, so it has no Rule and no kind of file counts it.
+                if ($record.Source -notmatch '^[a-z]:\\.') { continue }
+                foreach ($folder in $StartupFolders) { if ($null -eq $installation) { $installation = Get-RuleInstallation -HostPath $record.Source -Rule $folder } }
+                if ($null -eq $installation) { continue }
+                $artefact = 'Startup folder file'
+            }
             if ($record.Entry -ne '') {
                 $item = 'not in the collection'
                 $reason = 'stored, by the collector''s record: "{0}"' -f $record.Outcome
