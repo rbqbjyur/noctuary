@@ -572,6 +572,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   was active, the accounts output has those windows, and records of one boot are
   joined there as in the current logs. No boot, logon session or window reaches over
   the upgrade. `run.log` and the overview's `clock` say what that log gave.
+- A row whose time has more than one place on the host's clock, or a run of refused
+  logons, took its reason for naming nobody from one of those times alone. `no dated
+  Security 4624, 4634 or 4647 read from before this time` now stands only where that
+  holds at each of them, and `its boot is not established` only where none is in a known
+  boot; else it is `no active window contains its time` or, where only other accounts
+  were active, that the account the program ran as was not.
 - A Prefetch run of a program its file lists in `WinSxS`, as `dllhost.exe` and
   `RuntimeBroker.exe` on Windows 11 25H2, stands on the row of its start (4688,
   Sysmon 1), which names the program in `System32`. It was a second row of that start,
