@@ -355,6 +355,9 @@ function Add-AutostartStartRecord {
     #   First, Done   the two records, $null for one the log does not have
     #   Entries       Find-StartEntry's
     #   Whose         'user' where the entry is told to be one of the user's own, else ''
+    #   IsKeyTold     whether the log shows that the user's own key was read
+    #   IsRunLikely   whether its program's run is most likely the one it is joined
+    #                 to (Invoke-AutostartStart)
     #   Ran           false where the 9708 has the process ID 0
     #   MarkedRecords a List of the records that have OrdinaryEntry
     #   StartRecord   the record of the program's start that the process ID ties, $null
@@ -397,21 +400,23 @@ function Add-AutostartStartRecord {
             $fields = $shown['Record']['Fields']
             $entries = [object[]]@()
             $whose = ''
+            $isKeyTold = $false
             if ($shown['Id'] -cin 62408, 62409) {
                 $fields['AutostartEntry'] = 'not known: an app from a package, whose entry the log does not name'
             } else {
                 $key = Find-StartKey -Log $start['Log'] -Readings $start['Readings'] -Of $shown
                 $entries = Find-StartEntry -Entries $Run.AutostartEntries -Key $key -Command $shown['Text'] -Sid $shown['Sid'] -Log $start['Log']
                 $fields['AutostartEntry'] = Get-StartEntryText -Entries $entries -Key $key
+                $isKeyTold = $key['Hive'] -ceq 'the user''s'
                 $ofUser = @($entries | Where-Object { $null -ne $_['User'] }).Count
-                if (($entries.Count -gt 0 -and $ofUser -eq $entries.Count) -or ($entries.Count -eq 0 -and $key['Hive'] -ceq 'the user''s')) {
+                if (($entries.Count -gt 0 -and $ofUser -eq $entries.Count) -or ($entries.Count -eq 0 -and $isKeyTold)) {
                     $whose = 'user'
                     $fields['EntrySetBy'] = 'not recorded'
                 }
                 if ($entries.Count -gt 0 -and @($entries | Where-Object { $_['Ordinary'] -ceq '' }).Count -eq 0) { $fields['OrdinaryEntry'] = 'yes' }
             }
             $Run.LastAct++
-            $made = @{ First = $null; Done = $null; Entries = $entries; Whose = $whose; Ran = $true; IsWhole = $start['Log']['IsWhole']; StartRecord = $null; MarkedRecords = [System.Collections.Generic.List[object]]::new() }
+            $made = @{ First = $null; Done = $null; Entries = $entries; Whose = $whose; IsKeyTold = $isKeyTold; IsRunLikely = $false; Ran = $true; IsWhole = $start['Log']['IsWhole']; StartRecord = $null; MarkedRecords = [System.Collections.Generic.List[object]]::new() }
             if ($fields.ContainsKey('OrdinaryEntry')) { $made['MarkedRecords'].Add($shown['Record']) }
             foreach ($part in 'First', 'Done') {
                 if ($null -eq $start[$part]) { continue }
@@ -591,6 +596,7 @@ function Invoke-AutostartStart {
             $ran = $runsOf[$i][0]
             $taker = $rowOf[$ran['Id']]
             $path = Get-RunPath -Record $ran
+            $start['IsRunLikely'] = $true
             $shown['Fields']['EntryTie'] = 'most likely this start: the only run of the program between the entry''s two records'
         } elseif ($runsOf[$i].Count -gt 0) {
             $times = [string[]]@(foreach ($record in ($runsOf[$i] | Sort-Object { $_['OrderTicks'] })) { $record['TimeText'] })
@@ -620,15 +626,22 @@ function Invoke-AutostartStart {
 
 function New-AutostartOrigin {
     # What a start by an autostart entry is put down by, one of $Run.AutostartStarts:
-    # of a user's own entry the account that signed in, which its record names; of
-    # any other, one that can be either's among them, nobody. Pure.
+    # of a user's own entry the account that signed in, which its record names, with
+    # Likely, why ($LikelyAutostartNotes), where that is most likely alone; of any
+    # other, one that can be either's among them, nobody. Pure.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([hashtable]$Start)
     if ($Start['Whose'] -cne 'user') { return New-StartOrigin -Via $AutostartVia }
     $record = $Start['First']
     if ($null -eq $record) { $record = $Start['Done'] }
-    return New-StartOrigin -Record $record -RecordKind $record['Kinds'][0] -Field 'Header/UserId' -CitedAs $StartOrigin['StartVia']
+    $origin = New-StartOrigin -Record $record -RecordKind $record['Kinds'][0] -Field 'Header/UserId' -CitedAs $StartOrigin['StartVia']
+    $notes = [string[]]@(
+        if ($Start['IsRunLikely']) { $LikelyAutostartNotes['Run'] }
+        if (-not $Start['IsKeyTold']) { $LikelyAutostartNotes['Key'] }
+    )
+    $origin['Likely'] = $notes -join '; '
+    return $origin
 }
 
 function Set-AutostartOrigin {

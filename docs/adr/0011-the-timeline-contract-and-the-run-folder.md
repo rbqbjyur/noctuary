@@ -509,7 +509,12 @@ searching, not reading, so it takes no time on row heights or colour
   2026-12-31). A start that an autostart entry caused (ADR 0012) is put down to the
   user whose own hive holds the entry, which is the account that signed in, by the
   header of its 9707: that is whose entry it is, and Details say that who set it is
-  not recorded. A start by an entry of the machine is `not determined (no record shows
+  not recorded. It is so as `most likely (...)` in two cases: the row is of a run in
+  Prefetch, which is tied to the entry's start as most likely alone; or the log does
+  not show whether the user's key was read or the machine's, so that only the command,
+  or its end, speaks for the user's entry. Which value of the user's own key it was can
+  be most likely alone too, which changes nothing of whose it is: Details say that
+  (added 2027-01-02). A start by an entry of the machine is `not determined (no record shows
   who set the autostart entry)`: there the same header says only who signed in. So is
   one that can be of either (added 2027-01-02). A program's start (4688, Sysmon 1) that a task or the
   service manager made is put down as that run or that start is, never to

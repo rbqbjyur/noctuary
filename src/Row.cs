@@ -34,7 +34,8 @@ namespace Noctuary.Helpers {
                                        // the cross-references that alone say whose it is (Find-StartOrigin); "" for any other row
         public Hashtable NamedBy;      // of a program's start put down to the account that one record names, @{ Record; Field }, the
                                        // row's own or a cited one (Find-StartOrigin), and of a task's update, or a run or start
-                                       // after it, that its 140 most likely names who made, with Likely, why; else null
+                                       // after it, that its 140 most likely names who made, with Likely, why, as of a user's
+                                       // autostart entry that is most likely alone; else null
         // By 2-host:
         public string ExaminedSide = ""; // "source" or "destination"; "" where the action does not cross hosts
         public string OtherSide = "";  // the other host as Host gives it, "?" where not named, "" where ExaminedSide is ""

@@ -333,8 +333,9 @@ namespace Noctuary.Helpers {
             KeptRecord record = RowTimes.ReadRecord(row.NamedBy["Record"]);
             string field = PowerShellValue.ReadText(row.NamedBy["Field"]);
             string likely = PowerShellValue.Unwrap(row.NamedBy["Likely"]) as string;
-            // The part of an account that a record most likely names is not held: a "given" one.
-            NamedAccount account = likely == null ? recordAccounts.InField(record, field) : countedAccounts.OnSide(record, "given", new string[] { field });
+            // The part of an account that a task's 140 most likely names is not held: a "given" one.
+            NamedAccount account = likely == null ? null : countedAccounts.OnSide(record, "given", new string[] { field });
+            if (account == null) { account = recordAccounts.InField(record, field); }
             if (account == null) { return null; }
             Attribution found = Definitive(new List<NamedAccount> { account }, row);
             if (likely != null) {
