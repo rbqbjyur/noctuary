@@ -135,8 +135,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     its first record, which is not when the use began. How many times SRUM recorded it
     is in Details, `Times recorded`.
 - Network logons of another host's computer account that follow one another, alike in
-  everything but the time, are one action: `First of 232 network logons by account PC2$,
-  whose name ends in $ from 10.0.0.30, until <time>` and `Last of 232 ..., since
+  everything but the time, are one action: `First of 232 network logons by PC2$
+  from 10.0.0.30, until <time>` and `Last of 232 ..., since
   <time>`, in place of a row for each. The account, address, authentication package,
   level, matches and caveats are the same for all of them. A pause of an hour, a start
   or stop of Windows, and the clock set back to before the last one begin a new one. A

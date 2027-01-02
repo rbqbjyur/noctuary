@@ -1137,7 +1137,7 @@ $FoldedKinds = @(
        SidField = 'TargetUserSid'; NameField = 'TargetUserName'
        KeyFields = @('TargetUserSid', 'IpAddress', 'AuthenticationPackageName'); PauseSeconds = 3600; EndedVia = 'logon session ended by'
        One = 'logon'; Several = 'logons'
-       Text = 'A network logon by account {}, whose name ends in $'; SeveralText = '<number> network logons by account {}, whose name ends in $' }
+       Text = 'A network logon by {}'; SeveralText = '<number> network logons by {}' }
     @{ Action = 'security intelligence update failed'; RecordKind = 'Defender 2001'; TextPart = ''
        SidField = ''; NameField = ''
        KeyFields = @('Error Code', 'Error Description', 'Update Source'); PauseSeconds = 21600; EndedVia = ''
