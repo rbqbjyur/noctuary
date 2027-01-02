@@ -12558,6 +12558,26 @@ $NoiseRules = @(
        Words = 'one of the values Defender writes for itself, with the data it gives them: its own default set or taken back, settings of its features and its core service, the place of its platform, that the service began to run, a step of its start or the result of an intelligence update; a step of the clean-up of its parts stays'
        Caveat = 'that these records are routine is inferred by the knowledge base; the record names nobody, and whoever can write these values can write one of them; a record that the service began to run goes too, and so does a failed intelligence update where the log has no 2001 of it'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'update ring of Microsoft Defender Antivirus taken away, and written again unchanged'; Kinds = @('Defender 5007'); Roles = @(); Releases = @()
+       Actions = @('antimalware configuration changed')
+       Clauses = @(
+           @(@{ Field = 'New Value'; Test = 'equals'; Values = @('') }),
+           @(@{ Field = 'Old Value'; Test = 'starts-with'; Values = @(
+               'HKLM\SOFTWARE\Microsoft\Windows Defender\MpEngine\MpEngineRing = ',
+               'HKLM\SOFTWARE\Microsoft\Windows Defender\MpEngine\MpCampRing = ') }))
+       Words = 'MpEngineRing or MpCampRing taken away, and written again with the same data at most 10 s later'
+       Caveat = 'that these records are routine is inferred by the knowledge base; the record names nobody, and whoever takes the value away and writes it again unchanged in that time looks the same; that Defender most likely started or was updated within a minute is hidden with it'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'update ring of Microsoft Defender Antivirus written again unchanged'; Kinds = @('Defender 5007'); Roles = @(); Releases = @()
+       Actions = @('antimalware configuration changed')
+       Clauses = @(
+           @(@{ Field = 'Old Value'; Test = 'equals'; Values = @('') }),
+           @(@{ Field = 'New Value'; Test = 'starts-with'; Values = @(
+               'HKLM\SOFTWARE\Microsoft\Windows Defender\MpEngine\MpEngineRing = ',
+               'HKLM\SOFTWARE\Microsoft\Windows Defender\MpEngine\MpCampRing = ') }))
+       Words = 'MpEngineRing or MpCampRing written with the data it was taken away with at most 10 s before'
+       Caveat = 'that these records are routine is inferred by the knowledge base; the record names nobody, and whoever takes the value away and writes it again unchanged in that time looks the same; that Defender most likely started or was updated within a minute is hidden with it'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'registration of Windows'' own permanent WMI event consumer'; Kinds = @('WMI-Activity 5861'); Roles = @(); Releases = @()
        Actions = @('Windows own WMI consumer registered')
        Clauses = @()
@@ -12854,6 +12874,18 @@ $NoiseContext = @(
        Needs = 'a dropped start of its engine'; Field = 'RunspaceId'; RecordKind = 'Windows PowerShell 400'; RecordField = 'RunspaceId'
        Clauses = @()
        SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'update ring of Microsoft Defender Antivirus taken away, and written again unchanged'
+       Needs = 'a record beside'; Field = 'Old Value'; RecordKind = 'Defender 5007'; RecordField = 'New Value'
+       Clauses = @(
+           , @(@{ Field = 'Old Value'; Test = 'equals'; Values = @('') }))
+       SecondsBefore = 0; SecondsAfter = 10
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'update ring of Microsoft Defender Antivirus written again unchanged'
+       Needs = 'a record beside'; Field = 'New Value'; RecordKind = 'Defender 5007'; RecordField = 'Old Value'
+       Clauses = @(
+           , @(@{ Field = 'New Value'; Test = 'equals'; Values = @('') }))
+       SecondsBefore = 10; SecondsAfter = 0
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Rule = 'the BITS service''s watch for remote PowerShell sessions'
        Needs = 'a record beside'; Field = 'Operation_TemporaryEssStarted/Processid'; RecordKind = 'Bits-Client 306'; RecordField = 'Header/ProcessId'
