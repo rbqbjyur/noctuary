@@ -149,6 +149,7 @@ function Get-RecordCount {
         if (-not $held) {
             $reason = 'not held to show an action on this release'
             if ($record['Kinds'][0] -ceq 'Partition 1006') { $reason = 'of the log of disks, of no USB disk connected or removed' }
+            if ($record['Kinds'][0] -cin 'Shell-Core 9703', 'Shell-Core 9704', 'Shell-Core 9705', 'Shell-Core 9706') { $reason = 'of the log of autostart entries, where a key''s reading began or ended' }
             $notInRows[$reason]++
         } elseif ($apart.Contains($record['Id'])) {
             $notInRows['left apart from another record, with no row of its own']++

@@ -115,6 +115,9 @@ $OdsColumnForms = @(
     @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Place'; Width = 90; Kind = 'text' }
     @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Starts at'; Width = 65; Kind = 'text' }
     @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Switched off'; Width = 55; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Starts on record'; Width = 45; Kind = 'text' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'First start on record (UTC)'; Width = 56; Kind = 'time' }
+    @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Last start on record (UTC)'; Width = 56; Kind = 'time' }
     @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Key last written (UTC)'; Width = 56; Kind = 'time' }
     @{ Outputs = @('autostart', 'autostart-noise'); Name = 'File created (UTC)'; Width = 56; Kind = 'time' }
     @{ Outputs = @('autostart', 'autostart-noise'); Name = 'Caveats'; Width = 90; Kind = 'text' }

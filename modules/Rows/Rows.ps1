@@ -831,6 +831,7 @@ function Invoke-RecordKind {
     Add-OfficeListRecord @given
     Add-UsbDiskRecord @given
     Add-AutostartEntryRecord @given
+    Add-AutostartStartRecord @given
     $Run.Records = $records
     $Run.RecordsByKind = $recordsByKind
     $Run.NoKindRecords = $eventRecords.NoKindRecords

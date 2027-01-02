@@ -4,7 +4,7 @@
 # Functions of noctuary, read by noctuary.ps1; not a script to run.
 
 # The columns of the autostart entries output and of its noise file (ADR 0011).
-$AutostartColumns = @('Name', 'Command', 'Criticality', 'Indicator match', 'Techniques', 'Host', 'Account', 'Place', 'Starts at', 'Switched off', 'Key last written (UTC)', 'File created (UTC)', 'Caveats', 'Source')
+$AutostartColumns = @('Name', 'Command', 'Criticality', 'Indicator match', 'Techniques', 'Host', 'Account', 'Place', 'Starts at', 'Switched off', 'Starts on record', 'First start on record (UTC)', 'Last start on record (UTC)', 'Key last written (UTC)', 'File created (UTC)', 'Caveats', 'Source')
 $AutostartNoiseColumns = $AutostartColumns[0..($AutostartColumns.Count - 2)] + @('Noise rule', 'Source')
 
 function Get-AutostartTechnique {
@@ -17,12 +17,83 @@ function Get-AutostartTechnique {
     return $id + ' ' + @($AutostartTechniques | Where-Object { $_['Technique'] -ceq $id })[0]['Name']
 }
 
+function Join-LogState {
+    # What several logs' states (Get-StartLogState) come to as one: '' for none. Pure.
+    param([string[]]$States)
+    $different = [string[]]@($States | Where-Object { $_ -ne '' } | Select-Object -Unique)
+    if ($different.Count -eq 0) { return '' }
+    if ($different.Count -eq 1) { return $different[0] }
+    return 'in part'
+}
+
+function Get-StartLogState {
+    # How the log of autostart entries' starts was read, by its installation, 'current'
+    # or 'previous': 'whole', 'in part' or 'not read'; no key where the input has none.
+    # A file is the log where a record of it says so, or else by its name. Pure.
+    param([hashtable]$Run)
+    $name = @($EventLogs | Where-Object { $_['Log'] -ceq 'Microsoft-Windows-Shell-Core/Operational' })[0]['File']
+    $known = [System.Collections.Generic.HashSet[object]]::new([object[]]$Run.AutostartLogFiles)
+    $withRecords = [System.Collections.Generic.HashSet[object]]::new()
+    foreach ($output in $Run.EventLogOutputs) {
+        foreach ($fileOutput in $output['FileOutputs']) { if ($fileOutput['Lines'] -gt 0 -or $fileOutput['Records'] -gt 0) { $null = $withRecords.Add($fileOutput['File']) } }
+    }
+    $states = @{}
+    foreach ($outcome in $Run.FileOutcomes) {
+        $file = $outcome['File']
+        $path = [string]$file['HostPath']
+        if ($path -eq '') { $path = [string]$file['StoredName'] }
+        if (-not $known.Contains($file) -and -not $path.Replace('/', '\').EndsWith($name, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $state = 'not read'
+        if ($outcome['Status'] -ceq 'PASS') { $state = 'whole' } elseif ($withRecords.Contains($file)) { $state = 'in part' }
+        $installation = 'current'
+        if ($file['Installation'] -ceq 'previous') { $installation = 'previous' }
+        $states[$installation] = Join-LogState -States $states[$installation], $state
+    }
+    return $states
+}
+
+function Get-EntryStart {
+    # What an entry's line says of the starts it caused, whatever the date window:
+    # their number, with those that can be of another entry; and when the first and
+    # the last began. None is said as none logged, never as none started: the log
+    # keeps its last records alone, and has the starts of some places only. Nor is
+    # that said of a log that was not read whole.
+    # string[] of three. -LogStates: Get-StartLogState's. Pure.
+    param([hashtable]$Entry, [hashtable]$LogStates = @{})
+    if ($Entry['Place']['KeyRead'] -ceq '') { return [string[]]@('not logged for this place', '', '') }
+    $installation = 'current'
+    if ($Entry['File']['Installation'] -ceq 'previous') { $installation = 'previous' }
+    # A user's entry is told by the SID, in either installation's log.
+    $state = [string]$LogStates[$installation]
+    if ($null -ne $Entry['User']) { $state = Join-LogState -States ([string[]]@($LogStates.Values)) }
+    if ($state -ceq 'not read') { return [string[]]@('the log of them was not read', '', '') }
+    if ($state -ceq '') { return [string[]]@('the input has no log of them', '', '') }
+    $ran = [object[]]@($Entry['Starts'] | Where-Object { $_['Ran'] })
+    $tried = $Entry['Starts'].Count - $ran.Count
+    $shared = @($ran | Where-Object { $_['Entries'].Count -gt 1 }).Count
+    $said = 'none logged'
+    if ($state -ceq 'in part') { $said = 'none in the part of the log that was read' }
+    if ($ran.Count -gt 0) { $said = Format-Count $ran.Count }
+    if ($shared -gt 0 -and $shared -eq $ran.Count) { $said += ', which can be of another entry with the same end' }
+    elseif ($shared -gt 0) { $said += ', of which {0} can be of another entry with the same end' -f (Format-Count $shared) }
+    if ($tried -gt 0) { $said += '; tried, the program did not run: {0}' -f (Format-Count $tried) }
+    if ($state -ceq 'in part' -and $Entry['Starts'].Count -gt 0) { $said += '; the log of them was read in part' }
+    $times = [object[]]@(foreach ($start in $ran) {
+            $record = $start['First']
+            if ($null -eq $record) { $record = $start['Done'] }
+            if ($null -ne $record['Time']) { $record['Time'] }
+        })
+    [Array]::Sort($times)
+    if ($times.Count -eq 0) { return [string[]]@($said, '', '') }
+    return [string[]]@($said, (ConvertTo-TimeText -Time $times[0] -KnownUtc $true), (ConvertTo-TimeText -Time $times[-1] -KnownUtc $true))
+}
+
 function Get-AutostartPart {
     # One autostart entry (New-AutostartEntry's) as Write-RowOutput takes it:
     # @{ Cells; Exact }, as Get-FilePart gives them. Its account is the one whose
     # registry or folder holds it, which is not said to have set it. -NameOfSid:
-    # $Run.NameOfSid; -RowSources: src\RowSources.cs's. Pure.
-    param([hashtable]$Entry, [string]$HostName, $NameOfSid, $RowSources)
+    # $Run.NameOfSid; -RowSources: src\RowSources.cs's; -LogStates: Get-StartLogState's. Pure.
+    param([hashtable]$Entry, [string]$HostName, $NameOfSid, $RowSources, [hashtable]$LogStates = @{})
     $user = $Entry['User']
     $account = 'not determined (the machine''s, for no one user)'
     if ($null -ne $user) {
@@ -49,7 +120,8 @@ function Get-AutostartPart {
     $technique = Get-AutostartTechnique -Entry $Entry
     $techniques = [string[]]@(if ($technique -cne '') { $technique })
     $sources = $RowSources.EntriesOf((New-Row -Actions $NoStrings -Records $records -Traces $NoObjects))
-    $given = @($Entry['Name'], $Entry['Command'], $level, $matched, $techniques, [string[]]@($HostName), [string[]]@($account), $Entry['PlaceText'], $Entry['StartsAt'], $Entry['SwitchedOff'],
+    $starts = Get-EntryStart -Entry $Entry -LogStates $LogStates
+    $given = @($Entry['Name'], $Entry['Command'], $level, $matched, $techniques, [string[]]@($HostName), [string[]]@($account), $Entry['PlaceText'], $Entry['StartsAt'], $Entry['SwitchedOff'], $starts[0], $starts[1], $starts[2],
         $Entry['KeyWritten'], $Entry['FileCreated'], $Entry['Caveats'].ToArray(), $sources)
     $cells = [string[]]::new($given.Count)
     $exact = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
@@ -74,6 +146,7 @@ function Invoke-AutostartOutput {
     # Not @($Run.FilesToRead): that fails on a list made by New-Object.
     $allFiles = @(foreach ($file in $Run.FilesToRead) { $file }) + @(foreach ($file in $Run.StartupFiles) { $file })
     $rowSources = $CompiledHelperTypes['RowSources']::new((Get-FileNameCount -Files $allFiles))
+    $logStates = Get-StartLogState -Run $Run
     $lines = [object[]]@($Run.AutostartEntries)
     $keys = [string[]]@(foreach ($entry in $lines) {
             $level = '9'
@@ -85,7 +158,7 @@ function Invoke-AutostartOutput {
     [Array]::Sort([Array]$keys, [Array]$lines, [System.Collections.IComparer][System.StringComparer]::Ordinal)
     Write-RowOutput -Rows $lines -Files $files -ToParts {
         param($row)
-        Get-AutostartPart -Entry $row -HostName $examined -NameOfSid $Run.NameOfSid -RowSources $rowSources
+        Get-AutostartPart -Entry $row -HostName $examined -NameOfSid $Run.NameOfSid -RowSources $rowSources -LogStates $logStates
     }
 
     $counts = $Run.AutostartCounts

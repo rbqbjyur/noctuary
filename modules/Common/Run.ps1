@@ -124,6 +124,8 @@ function New-RunState {
         UntimedFiles  = @()         # the lines of the files output, @{ Items; NamedByRow; Matches; Note; DroppedBy }: Items of FileLines, one item of one user
                                     # (Invoke-UntimedFile); a List[object] once made
         AutostartEntries = @()      # what starts a program at a start of Windows, a logon or the like: a List[object] of New-AutostartEntry's once made
+        AutostartStarts = @()       # the starts that autostart entries caused, by the log of them (Add-AutostartStartRecord)
+        AutostartLogFiles = @()    # the files, of FilesToRead, that gave a record of that log (the same)
         AutostartCounts = @{ Read = 0; OnLine = 0; State = 0; NoCommand = 0; Idle = 0; FilesRead = 0; FilesOnLine = 0; FilesIdle = 0 } # the values and files read for them, by what became of each
         SrumUseTables = @()         # SRUM's application resource use and network use as read, @{ File; Table; OutputFile; Read }; @() once in Records
         UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; NetworkAlone }

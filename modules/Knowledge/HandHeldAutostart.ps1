@@ -3,7 +3,8 @@
 #
 # The rows of the tables written by hand for autostart entries and the starts
 # they cause (modules\Rows\AutostartEntries.ps1, AutostartStarts.ps1), put after
-# those of Config.ps1's $HandHeldTables.
+# those of Config.ps1's $HandHeldTables; its kinds of record whose Act ties them
+# into one row in $ActRecordKinds.
 
 $HandHeldTables['EventLogs'] += @(
     @{ Log = 'Microsoft-Windows-Shell-Core/Operational'; File = 'Microsoft-Windows-Shell-Core%4Operational.evtx'; Grade = 'run'; RestsOn = 'the file the log is kept in' }
@@ -14,13 +15,75 @@ $HandHeldTables['EventLogs'] += @(
 foreach ($eventId in 9703, 9704, 9705, 9706, 9707, 9708, 62408, 62409) {
     $shellCoreName = 'Shell-Core {0}' -f $eventId
     $EventsToRead += @{ EventId = $eventId; WindowOnTimeCreated = $false }
-    $KindsWithNoRow += $shellCoreName
     $HandHeldTables['RecordKinds'] += @{ Name = $shellCoreName; Provider = 'Microsoft-Windows-Shell-Core'; EventId = $eventId; FieldsHeld = $true; Logs = @('Microsoft-Windows-Shell-Core/Operational'); Grade = 'none'; RestsOn = 'the event' }
 }
 # Which key an entry was started from, the records of the same process and thread
-# before and after its start tell.
-foreach ($eventId in 9705, 9706, 9707, 9708) {
-    $HeaderFields += @{ RecordKind = 'Shell-Core {0}' -f $eventId; Value = 'ThreadId'; Grade = 'none'; RestsOn = 'the key a start is of is told by it' }
+# before and after its start tell, and that none is missing between them the
+# numbers do, where they are the log's own.
+foreach ($eventId in 9703, 9704, 9705, 9706, 9707, 9708, 62408, 62409) {
+    foreach ($headerValue in 'ThreadId', 'EventRecordId') { $HeaderFields += @{ RecordKind = 'Shell-Core {0}' -f $eventId; Value = $headerValue; Grade = 'none'; RestsOn = 'the key a start is of is told by it' } }
+}
+
+# An entry's start, and one that was tried whose program did not run: two kinds of
+# action, since the second is no start. A record's kind of the second the reader
+# tells by the process ID of the 9708 (Add-AutostartStartRecord), and keeps in
+# ProgramRan: no field of the event holds it. Which record shows a start, and that
+# a process ID of 0 is of none, is the knowledge base's, inferred; the level and
+# the order of the values its opinion.
+$entryRan = 'autostart entry ran'
+$entryTried = 'autostart entry tried'
+$HandHeldTables['ActionKinds'] += @(
+    @{ Name = $entryRan; Label = 'An autostart entry ran'; Place = 1072; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = $entryTried; Label = 'An autostart entry was tried, and its program did not run'; Place = 1073; Grade = 'none'; RestsOn = 'the name of the action' }
+)
+$entryStartKinds = @(
+    @{ Name = 'Shell-Core 9707'; EventId = 9707; Action = $entryRan; Order = 1 }
+    @{ Name = 'Shell-Core 9708'; EventId = 9708; Action = $entryRan; Order = 2 }
+    @{ Name = 'Shell-Core 62408'; EventId = 62408; Action = $entryRan; Order = 3 }
+    @{ Name = 'Shell-Core 62409'; EventId = 62409; Action = $entryRan; Order = 4 }
+    @{ Name = 'Shell-Core 9707 where the program did not run'; EventId = 9707; Action = $entryTried; Order = 1 }
+    @{ Name = 'Shell-Core 9708 where the program did not run'; EventId = 9708; Action = $entryTried; Order = 2 }
+)
+$AutostartStartKinds = [string[]]@(foreach ($entryKind in $entryStartKinds) { $entryKind['Name'] })
+foreach ($entryKind in $entryStartKinds) {
+    $entryKindName = $entryKind['Name']
+    if ($entryKind['Action'] -ceq $entryTried) {
+        $HandHeldTables['RecordKinds'] += @{ Name = $entryKindName; Provider = 'Microsoft-Windows-Shell-Core'; EventId = $entryKind['EventId']; FieldsHeld = $true; Logs = @('Microsoft-Windows-Shell-Core/Operational'); Grade = 'none'; RestsOn = 'the event' }
+        $HandHeldTables['RecordKindTests'] += @{ RecordKind = $entryKindName; Field = 'ProgramRan'; Test = 'equals'; Values = @('no'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'what the process ID means' }
+    }
+    $ActRecordKinds += $entryKindName
+    $HandHeldTables['ActionTraces'] += @{ Action = $entryKind['Action']; RecordKind = $entryKindName; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = $entryKind['Order']; OwnTimePlace = $entryKind['Order']
+        Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+    $HandHeldTables['DescriptorPieces'] += @{ Action = $entryKind['Action']; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = $entryKind['Order']; RecordKind = $entryKindName; Field = 'Command'; NoValue = @()
+        Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+    # The account at whose sign-in the entry was started, and as which its program
+    # runs: of an entry of the machine's nobody who set it.
+    $HandHeldTables['FieldRoles'] += @{ RecordKind = $entryKindName; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+    $entryRank = 0
+    foreach ($entryField in 'Command', 'Header/UserId', 'PID') {
+        $entryRank++
+        if ($entryField -ceq 'PID' -and $entryKind['EventId'] -cin 9707, 62408) { continue }
+        $HandHeldTables['DetailFields'] += @{ Action = $entryKind['Action']; RecordKind = $entryKindName; Field = $entryField; Rank = $entryRank; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+    }
+    $entryRank = 89
+    foreach ($entryField in 'AutostartEntry', 'EntryTie', 'EntrySetBy') {
+        $entryRank++
+        $OwnDetailFields += @{ Action = $entryKind['Action']; RecordKind = $entryKindName; Field = $entryField; Rank = $entryRank; Grade = 'none'; RestsOn = 'our own choice' }
+    }
+}
+foreach ($entryAction in $entryRan, $entryTried) {
+    $HandHeldTables['ActionLevels'] += @{ Action = $entryAction; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    $NotDeterminedActions += @{ Action = $entryAction; Note = 'no record shows who set the autostart entry'; DecidedBy = 'ADR 0011' }
+}
+# A start by entries that a clean install has alone: on its own row, and on that of
+# the start's other records, which Invoke-AutostartStart puts the field on.
+$HandHeldTables['NoiseRules'] += @{
+    Name = 'start by an autostart entry as on a clean install'; Kinds = @('Shell-Core 9707', 'Security 4688', 'Sysmon 1', 'Prefetch run'); Roles = @(); Releases = @()
+    Actions = @($entryRan, 'process created', 'Windows start or session program started')
+    Clauses = @(, @(, @{ Field = 'OrdinaryEntry'; Test = 'exists'; Values = @() }))
+    Words = 'the entry, or each that it can be, is one a clean install of Windows has, by its place, name and whole command'
+    Caveat = 'the program the entry names was not checked: one put in its place looks the same'
+    Grade = 'inferred'; RestsOn = 'knowledge base'
 }
 
 # The places that hold an autostart entry, each what the knowledge base says of
@@ -43,6 +106,9 @@ foreach ($eventId in 9705, 9706, 9707, 9708) {
 #   Technique     - what an entry with a sign of medium or higher would be, if its
 #                   program is hostile, '' where none is held
 #   Caveat        - of every entry there, '' for none
+#   KeyRead       - the key as the log of entries names it where it was read for
+#                   starts; 'none' for a place whose starts stand there with no key
+#                   named, '' for one whose starts it does not have, or not known to
 $AutostartPlaces = @()
 $runKey = 'Microsoft\Windows\CurrentVersion'
 $winlogonKey = 'Microsoft\Windows NT\CurrentVersion\Winlogon'
@@ -96,6 +162,13 @@ $AutostartPlaces += @(
     @{ Place = 'a user''s Startup folder'; Hive = 'folder'; Fact = ''; Key = 'AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup'; Below = 'none'; ValueNamed = ''; StartsAt = 'this user''s logon'; Approved = 'StartupFolder'
         ReadsSigns = $false; SignsLeftOut = [string[]]@(); Technique = ''; Caveat = ''; Grade = 'inferred'; RestsOn = 'the folder' }
 )
+
+$keysLogged = @('Run', 'Run, 32-bit', 'RunOnce', 'RunOnce, 32-bit', 'Policies Run', 'a user''s Run', 'a user''s RunOnce')
+foreach ($place in $AutostartPlaces) {
+    $place['KeyRead'] = ''
+    if ($keysLogged -ccontains $place['Place']) { $place['KeyRead'] = ('Software\' + $place['Key'].Replace('WOW6432Node\', '')).Replace('Software\Software\', 'Software\') }
+    elseif ($place['Fact'] -ceq 'Active Setup') { $place['KeyRead'] = 'none' }
+}
 
 # What starts a policy's script, by the key it stands below.
 #   Key      - that key's name; StartsAt - of the machine's hive; OfUser - of a user's

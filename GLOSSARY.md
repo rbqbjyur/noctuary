@@ -1020,6 +1020,13 @@ logon or a logoff: a value of the registry, or a file in a Startup folder.
 Services and scheduled tasks do so too and are not called that here.
 _Avoid_: persistence, ASEP, startup item
 
+**Entry's start** *(provisional: the knowledge base has no word yet)*:
+One start of an autostart entry by Windows' shell, as its log has it: the
+record of its beginning and that of its end, which has the process ID of the
+program, 0 where the program did not run. The log names no entry; which one it
+was is the most likely by its key and its command.
+_Avoid_: launch, trigger, execution
+
 **Autostart entries output**:
 The analyser's output of the autostart entries, a line each, whatever the
 date window; those that a clean install of Windows has are in its noise

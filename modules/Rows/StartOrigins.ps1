@@ -3,9 +3,9 @@
 #
 # Functions of noctuary, read by noctuary.ps1; not a script to run.
 
-# What started a program (ADR 0011): a scheduled task or the service manager,
-# or an account that a record names, with what each such start starts itself. So
-# it is put down as the task's run or the service's start is, or to that
+# What started a program (ADR 0011): a scheduled task, the service manager or an
+# autostart entry, or an account that a record names, with what each such start
+# starts itself. So it is put down as the task's run or the service's start is, or to that
 # account, not to the one it ran as.
 
 function Get-OneFieldText {
@@ -389,25 +389,28 @@ function Find-ParentStart {
 
 function Find-StartOrigin {
     # What the start of each program is put down by, the first of these that
-    # settles it: a task's run made it; the service manager did; a person had it
-    # run as another account (Set-GivenOrigin); what its parent, in one logon
+    # settles it: a task's run made it; the service manager did; an autostart
+    # entry did (Set-AutostartOrigin); a person had it run as another account (Set-GivenOrigin); what its parent, in one logon
     # session, is put down by, bar a task's host that another task has used
     # (Set-TaskOrigin); an account that a record names (Get-AccountOrigin).
     # A Dictionary[int, hashtable], the Id of the start's 4688 and of its Sysmon 1
     # to New-StartOrigin's form. Of a task or a service: Via, that of what its row
     # takes, $TaskChangeVia or $ServiceInstallVia; Entry, that cross-reference,
     # $null where there is none; OrderNotTold, whether an order that cannot be
-    # told is why; and NotTied, of a service, why. Of an account: Record,
+    # told is why; and NotTied, of a service, why. Of an autostart entry that is no
+    # user's own: Via alone, $AutostartVia. Of an account: Record,
     # RecordKind, Field and CitedAs. Of all: Caveats; IsHandedOn, whether what the
     # start starts takes it. No key for any other start.
     # -Occurrences: over all records, by action. -Index: Get-ServiceInstallIndex's.
     # -ParentById: Find-CreatorStart's, by the start's Id, those of -OtherCase
     # among them. -Logons: every 4624. -ComputerSids: Get-ComputerAccountSid's.
+    # -AutostartStarts: $Run's, whose own records have a key too.
     # Pure.
-    param($Occurrences, [hashtable]$Index, $ParentById, [int]$BesideSeconds, [hashtable]$WindowsFolders, [hashtable]$HostClock, $Logons, $ComputerSids)
+    param($Occurrences, [hashtable]$Index, $ParentById, [int]$BesideSeconds, [hashtable]$WindowsFolders, [hashtable]$HostClock, $Logons, $ComputerSids, $AutostartStarts = @())
     $starts = Get-ProgramStart -Occurrences $Occurrences -HostClock $HostClock
     Set-TaskOrigin -Starts $starts -Occurrences $Occurrences -BesideSeconds $BesideSeconds -HostClock $HostClock
     Set-ServiceOrigin -Starts $starts -Index $Index -WindowsFolders $WindowsFolders -HostClock $HostClock
+    Set-AutostartOrigin -Starts $starts -AutostartStarts $AutostartStarts
     $logonsOf = Get-LogonOfSession -Starts $starts -Logons $Logons -HostClock $HostClock
     Set-GivenOrigin -Starts $starts -LogonsOf $logonsOf -ComputerSids $ComputerSids
 
@@ -450,6 +453,9 @@ function Find-StartOrigin {
         if ($null -eq $origin) { continue }
         foreach ($record in $start['Audit'], $start['Sysmon']) { if ($null -ne $record) { $originById[$record['Id']] = $origin } }
     }
+    foreach ($autostart in $AutostartStarts) {
+        foreach ($record in $autostart['First'], $autostart['Done']) { if ($null -ne $record) { $originById[$record['Id']] = New-AutostartOrigin -Start $autostart } }
+    }
     return ,$originById
 }
 
@@ -458,15 +464,21 @@ function Add-StartOrigin {
     # with its caveats: PutDownBy with the cross-reference, or why there is none, a
     # service's in -NotTied by the Id of the row's first record; or NamedBy, whose
     # record is cited where the row has it neither as its own nor cited already.
-    # -StartActions: the kinds of action that are a program's start.
-    # @{ Rows; NotTold; NamedRows }: how many rows by a task or a service, how many
-    # of them for an order that cannot be told, and how many by an account.
+    # -StartActions: the kinds of action that are a program's start, or an
+    # autostart entry's; a row that has taken an entry's start in, and has none by
+    # its own records, goes by that.
+    # @{ Rows; NotTold; NamedRows; AutostartRows }: how many rows by a task or a service,
+    # how many of them for an order that cannot be told, how many by an account, and
+    # how many by an autostart entry that is no user's own.
     param($Rows, $OriginById, $NotTied, $StartActions)
-    $counts = @{ Rows = 0; NotTold = 0; NamedRows = 0 }
+    $counts = @{ Rows = 0; NotTold = 0; NamedRows = 0; AutostartRows = 0 }
     foreach ($row in $Rows) {
         if (-not $StartActions.Overlaps([string[]]$row['Actions'])) { continue }
         $origin = $null
         foreach ($record in $row['Records']) { if ($null -eq $origin -and $OriginById.ContainsKey($record['Id'])) { $origin = $OriginById[$record['Id']] } }
+        foreach ($reference in $row['CrossReferences']) {
+            if ($null -eq $origin -and $reference['TakenIn'] -and $AutostartStartKinds -ccontains $reference['RecordKind'] -and $OriginById.ContainsKey($reference['Record']['Id'])) { $origin = $OriginById[$reference['Record']['Id']] }
+        }
         if ($null -eq $origin) { continue }
         if ($null -ne $origin['Record']) {
             $row['NamedBy'] = @{ Record = $origin['Record']; Field = $origin['Field'] }
@@ -477,6 +489,9 @@ function Add-StartOrigin {
             if (-not $isThere) {
                 Add-RowCrossReference -Row $row -Entry @{ Record = $origin['Record']; RecordKind = $origin['RecordKind']; Via = $origin['CitedAs']; Brings = $NoStrings }
             }
+        } elseif ($origin['Via'] -ceq $AutostartVia) {
+            $row['PutDownBy'] = $AutostartVia
+            $counts['AutostartRows']++
         } else {
             $row['PutDownBy'] = $origin['Via']
             $counts['Rows']++

@@ -223,7 +223,9 @@ function Get-NamedText {
     # @{ current; previous }, a HashSet each. The installation is the record's
     # and, with one in Windows.old, the one that ran at the row's time, or both
     # (-Bound: Get-InstallationBound's): a log can go on over an upgrade. A row
-    # of one of $ActionsNamingNoProgram is passed over. Pure.
+    # of one of $ActionsNamingNoProgram is passed over, and so is the entry that a
+    # start by an autostart entry is most likely of: no record of the start names it,
+    # and the row has nothing of what Amcache holds of its file. Pure.
     param($Rows, [hashtable]$Bound)
     $texts = @{ current = [System.Collections.Generic.HashSet[string]]::new(); previous = [System.Collections.Generic.HashSet[string]]::new() }
     foreach ($row in $Rows) {
@@ -240,6 +242,7 @@ function Get-NamedText {
                 # No call a value: a run can have millions. Never .Values, which
                 # gives a field of that name where there is one.
                 foreach ($pair in $record['Fields'].GetEnumerator()) {
+                    if ($pair.Key -ceq 'AutostartEntry') { continue }
                     $value = $pair.Value
                     if ($value -is [string]) { $null = $place.Add($value) }
                     else { foreach ($part in $value) { $null = $place.Add($part) } }

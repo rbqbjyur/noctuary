@@ -86,6 +86,25 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     the entry its ATT&CK technique. Case indicators are tested on every
     entry, and a match keeps an ordinary one out of the noise file.
   - Services and scheduled tasks are not in it.
+  - It says how many starts of an entry are on record, and when the first and the last
+    began; for an entry with none, `none logged`; and where the log was not read, or only
+    in part, that.
+- Starts of autostart entries are on the timeline, from Shell-Core/Operational 9707,
+  9708, 62408 and 62409. The log covers `Run`, `RunOnce`, the machine's
+  `Policies\Explorer\Run` and Active Setup, and names no entry.
+  - A program's start (Security 4688, Sysmon 1) that an entry caused, by the process ID,
+    names the entry in its Details. So does the one run of the program that Prefetch has
+    between the two records of the entry's start, as most likely. Any other start of an
+    entry is a row, `An autostart entry ran: <command>`.
+  - The entry is found by the key that was read and the end of its command, which is
+    what the log keeps of it, so it is the most likely one. Where two entries have that
+    end, the row names both; where none read has it, it says so.
+  - An entry whose program did not run is a row of its own kind.
+  - A start by an entry that a clean install has goes to the noise file, unless an
+    indicator matches or the program that ran is not known to be the one it names, on the
+    same drive.
+  - A start by an entry in a user's own hive is put down to that user, with `Who set the
+    entry: not recorded` in Details; any other is `not determined`.
 - A file of a Startup folder that the collector's record says it could not collect is
   named in the Warnings and in `not-read.csv`.
 - The files output, `<host>_files`: the files, folders and addresses that a record
@@ -420,9 +439,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `Userinit` and `VMApplet`, Active Setup's components, a user's `Load`, `Run` and
   `UserInitMprLogonScript`, and Group Policy's scripts). EvtxECmd is asked for
   Partition/Diagnostic 1006 and Shell-Core/Operational 9703 to 9708, 62408 and 62409. The
-  files in the Startup folders that are not shortcuts are noted by name and time. No row
-  is made from these events of Shell-Core yet: the overview counts them as
-  `not made into rows by this build`.
+  files in the Startup folders that are not shortcuts are noted by name and time.
 - USB disks connected and removed are on the timeline, from Partition/Diagnostic 1006
   and the times the registry keeps of each device: a row where a disk was connected, one
   where it was removed, each with the other's time and how long it was there. The first

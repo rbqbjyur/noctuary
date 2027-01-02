@@ -490,7 +490,12 @@ searching, not reading, so it takes no time on row heights or colour
   names, since that record does not say whether a person made the change,
   or where the order cannot be told. A 7040 that gives a key name is of
   that key alone; for a 7009 either of its names counts (added
-  2026-12-31). A program's start (4688, Sysmon 1) that a task or the
+  2026-12-31). A start that an autostart entry caused (ADR 0012) is put down to the
+  user whose own hive holds the entry, which is the account that signed in, by the
+  header of its 9707: that is whose entry it is, and Details say that who set it is
+  not recorded. A start by an entry of the machine is `not determined (no record shows
+  who set the autostart entry)`: there the same header says only who signed in. So is
+  one that can be of either (added 2027-01-02). A program's start (4688, Sysmon 1) that a task or the
   service manager made is put down as that run or that start is, never to
   the account the program ran as, which is mostly the computer's. A task
   made it where a TaskScheduler 200 of the same boot names its process ID
@@ -1318,7 +1323,8 @@ searching, not reading, so it takes no time on row heights or colour
   values and the files in the Startup folders. One entry is one line. Its columns:
   Name, Command (as the hive holds it; a shortcut's target and arguments; another
   file's path), Criticality, Indicator match, Techniques, Host, Account, Place, Starts
-  at, Switched off, Key last written (UTC), File created (UTC), Caveats and Source.
+  at, Switched off, Starts on record, First start on record (UTC), Last start on record
+  (UTC), Key last written (UTC), File created (UTC), Caveats and Source.
   The noise file has Noise rule too. What the places mean is the knowledge base's,
   inferred in the main. Those with a match stand first, by level, then by place,
   account and name. The date window does not limit the output. Services and scheduled
@@ -1345,6 +1351,15 @@ searching, not reading, so it takes no time on row heights or colour
     with no command.
   - Which entries go to the noise file: ADR 0005; the indicators and techniques: ADR
     0008.
+  - Starts on record counts the entry's starts that the log Shell-Core/Operational has,
+    and says how many of them can be of another entry (ADR 0012). `none logged` says that
+    the log has none, never that the entry did not start: the log keeps its last records
+    alone. Where the log does not cover the place, the input has no such log, or it was
+    not read, or not whole, it says that in its place, and the overview does too. Which
+    file is that log its records tell, whatever its name; one that gave none of them is
+    told by its name. The two times are of the first and the last start that ran. The
+    overview says how far back the log goes, and how many starts are of an entry not
+    known by name.
   - The overview names the users whose Startup folder no file of the collection is
     from: Windows puts a `desktop.ini` there, so such a folder is not known to be empty.
   - The run log gives the values and files read and what became of each; where they do

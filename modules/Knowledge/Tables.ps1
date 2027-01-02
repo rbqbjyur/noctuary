@@ -487,7 +487,7 @@ $TableShapes = @{
     FileRecordKinds = @{ Form = 'strings' }
     HeaderFields = @{
         Form   = 'rows'
-        Fields = @{ RecordKind = 'string'; Value = 'one of: Level, Keywords, Computer, ThreadId'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+        Fields = @{ RecordKind = 'string'; Value = 'one of: Level, Keywords, Computer, ThreadId, EventRecordId'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
 
     # Stage 3: 3-evaluator/tests
@@ -640,7 +640,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             Place = 'string'; Hive = 'one of: Software, NtUser, folder'; Fact = 'string'; Key = 'string'; Below = 'one of: none, one key, any key'; ValueNamed = 'string'; StartsAt = 'string'
-            Approved = 'string'; ReadsSigns = 'boolean'; SignsLeftOut = 'string-list'; Technique = 'string'; Caveat = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+            Approved = 'string'; ReadsSigns = 'boolean'; SignsLeftOut = 'string-list'; Technique = 'string'; Caveat = 'string'; KeyRead = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
     PolicyScriptStarts = @{
@@ -652,6 +652,7 @@ $TableShapes = @{
         Fields = @{ Technique = 'string'; Name = 'string' }
     }
     AutostartReleasesRead = @{ Form = 'strings' }
+    AutostartStartKinds = @{ Form = 'strings' }
     OrdinaryAutostartEntries = @{
         Form   = 'rows'
         Fields = @{ Place = 'string'; Name = 'string'; Command = 'string'; Releases = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }

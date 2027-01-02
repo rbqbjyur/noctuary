@@ -248,6 +248,10 @@ $ServiceNotTied = @{
     OrderNotTold = 'the order of the start and the service''s installation or changes cannot be told'
 }
 
+# What the start of a program by an autostart entry that is no one user's own is
+# put down by (Set-AutostartOrigin): no record says who set the entry.
+$AutostartVia = 'autostart entry'
+
 # What tells what started a program, or on whose account (Find-StartOrigin). The
 # names here are ours. Which of the ties the knowledge base holds, and which are
 # our own finding, not reviewed: ADR 0011.

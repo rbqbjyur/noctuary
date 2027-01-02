@@ -1844,6 +1844,22 @@ function Get-AutostartLine {
         $title = @($Indicators | Where-Object { $_['Indicator'] -ceq $name })[0]['Title']
         $found.Add((New-OverviewLine @section -Item ('the indicator ' + $title) -Value 'not read on an entry of RunOnce or RunOnceEx: set-ups start their own next step from a Temp folder there' -Count $unread -RestsOn 'knowledge base'))
     }
+    $starts = @($Run.AutostartStarts)
+    $state = Join-LogState -States ([string[]]@((Get-StartLogState -Run $Run).Values))
+    if ($state -ceq 'not read') { $found.Add((New-OverviewLine @section -Item 'starts by autostart entries on record' -Value 'the log of them was not read')) }
+    elseif ($state -cne '') {
+        $times = [object[]]@(foreach ($start in $starts) { foreach ($record in $start['First'], $start['Done']) { if ($null -ne $record -and $null -ne $record['Time']) { $record['Time'] } } })
+        $reach = 'none in the log of them'
+        if ($state -ceq 'in part') { $reach = 'none in the part of the log that was read' }
+        if ($times.Count -gt 0) {
+            [Array]::Sort($times)
+            $reach = 'the first in the log of them at {0}: an entry with none logged can have run before' -f (ConvertTo-TimeText -Time $times[0] -KnownUtc $true)
+            if ($state -ceq 'in part') { $reach += '; the log of them was read in part' }
+        }
+        $found.Add((New-OverviewLine @section -Item 'starts by autostart entries on record' -Value $reach -Count $starts.Count -RestsOn 'knowledge base'))
+        $unnamed = @($starts | Where-Object { $_['Entries'].Count -eq 0 }).Count
+        if ($unnamed -gt 0) { $found.Add((New-OverviewLine @section -Item 'of them by an entry not known by name' -Value 'the log does not name it, and no entry read has the command; one of RunOnce is gone once it has run' -Count $unnamed)) }
+    }
     $ordinary = @($entries | Where-Object { $_['DroppedBy'] -ceq $OrdinaryEntryRule }).Count
     $found.Add((New-OverviewLine @section -Item 'autostart entries as on a clean install of Windows' -Value 'in its noise file, by place, name and command: the programs they name were not checked' -Count $ordinary -RestsOn 'knowledge base'))
     $inis = @($entries | Where-Object { $_['DroppedBy'] -ceq $DesktopIniRule }).Count

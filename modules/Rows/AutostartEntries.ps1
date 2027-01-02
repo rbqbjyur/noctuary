@@ -87,6 +87,7 @@ function New-AutostartEntry {
     #   IsPast             whether its value is Test-PastValue's: what other values say now is then not of it
     #   Ordinary           the noise rule it falls under, '' for none
     #   DroppedBy, Matches as a row's, Invoke-AutostartSign's
+    #   Starts             a List of the starts it can have caused (Add-AutostartStartRecord)
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([hashtable]$Place, [string]$PlaceText, [string]$Name, [string]$Command, [hashtable]$File, $User, [object[]]$Records)
@@ -95,7 +96,7 @@ function New-AutostartEntry {
     if ($File['Installation'] -ceq 'previous') { $startsAt = 'nothing: of the installation before (Windows.old)' }
     $entry = @{ Place = $Place; PlaceText = $PlaceText; Name = $Name; Command = $Command; Texts = [string[]]@($Name, $Command); StartsAt = $startsAt; User = $User; File = $File
         Records = [System.Collections.Generic.List[object]]::new($Records); KeyWritten = ''; FileCreated = ''; SwitchedOff = ''; Caveats = [System.Collections.Generic.List[string]]::new()
-        IsPast = $false; Ordinary = ''; DroppedBy = ''; Matches = $NoObjects }
+        IsPast = $false; Ordinary = ''; DroppedBy = ''; Matches = $NoObjects; Starts = [System.Collections.Generic.List[object]]::new() }
     if ($Place['Caveat'] -cne '') { $entry['Caveats'].Add($Place['Caveat']) }
     return $entry
 }
