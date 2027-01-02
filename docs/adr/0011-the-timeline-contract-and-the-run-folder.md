@@ -722,9 +722,8 @@ searching, not reading, so it takes no time on row heights or colour
   server's clock was put right by a minute or two nearly every hour, which says
   nothing of the logons. The level of a run is that of each
   action in it, never raised by their number. It has two rows, at the first and
-  at the last (`First of 232 network logons by account PC2$, whose name ends in
-  $ from 10.0.0.30, until ...`), and is whole whatever the date window, as
-  refused logons are; only the time of a logon counts as in the window, not its
+  at the last (`First of 232 network logons by PC2$ from 10.0.0.30, until ...`),
+  and is whole whatever the date window, as refused logons are; only the time of a logon counts as in the window, not its
   session's. Details gives the number, the first and the last time, of logons the
   longest session and for how many of them that is not known, what all share, and
   how many values each other field has. The alternatives were to drop such logons as

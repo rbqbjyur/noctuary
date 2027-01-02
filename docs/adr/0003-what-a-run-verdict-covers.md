@@ -236,7 +236,8 @@ cannot be filled says so. The rule itself is unchanged.
   gave three reasons, knowledge not held, not read and not in the input,
   the first that held to be shown); where the knowledge base has no
   phrase yet for a kind of
-  action, the descriptor has one of the analyser's own, and with it its
+  action, or one that does not say what the row's record shows (added
+  2027-01-02), the descriptor has one of the analyser's own, and with it its
   own order of the values in Details, and the overview says so once, among the knowledge gaps met (amended 2026-12-22: a
   stand-in, listed in the Warnings section with its rows); a side of an
   action that crosses hosts shows `?` instead, its reason in the row's
