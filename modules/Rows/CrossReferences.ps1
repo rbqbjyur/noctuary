@@ -965,7 +965,7 @@ function Invoke-CrossReference {
         }
         $logons = [System.Collections.Generic.List[object]]::new()
         if ($Run['RecordsByKind'].ContainsKey('Security 4624')) { $logons = $Run['RecordsByKind']['Security 4624'] }
-        $Run.ComputerAccountSids = Get-ComputerAccountSid -RecordsByKind $Run['RecordsByKind']
+        if ($null -eq $Run['ComputerAccountSids']) { $Run.ComputerAccountSids = Get-ComputerAccountSid -RecordsByKind $Run['RecordsByKind'] }
         $originById = Find-StartOrigin -Occurrences $Run['SpanOccurrences'] -Index $installIndex -ParentById $parentById -BesideSeconds $besideSeconds `
             -WindowsFolders $windowsFolders -HostClock $Run['HostClock'] -Logons $logons -ComputerSids $Run.ComputerAccountSids
         $counts = Add-StartOrigin -Rows $rows -OriginById $originById -NotTied $notTied -StartActions (Get-ActionAndNarrower -Action 'process created' -BroaderActions $BroaderActions)

@@ -160,7 +160,7 @@ namespace Noctuary.Helpers {
         }
 
         // The places the host started or stopped at.
-        private static List<long> HostChangesOf(object[] runningPeriods) {
+        internal static List<long> HostChangesOf(object[] runningPeriods) {
             List<long> changes = new List<long>();
             foreach (object given in PowerShellValue.ReadList(runningPeriods)) {
                 IDictionary period = PowerShellValue.ReadTable(given);
@@ -170,7 +170,7 @@ namespace Noctuary.Helpers {
             return changes;
         }
 
-        private static List<object> PutInPlace(IList rows, Dictionary<Row, Row> inPlaceOf, CancellationToken stop) {
+        internal static List<object> PutInPlace(IList rows, Dictionary<Row, Row> inPlaceOf, CancellationToken stop) {
             List<object> kept = new List<object>(rows.Count);
             for (int i = 0; i < rows.Count; i++) {
                 if (i % ItemsBetweenChecks == 0) { stop.ThrowIfCancellationRequested(); }

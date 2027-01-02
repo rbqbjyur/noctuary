@@ -39,13 +39,14 @@ function Add-MeetingAttempt {
 
 function Get-ShownRow {
     # The row as its Descriptor and Details speak of it: itself, or of several
-    # attempts one whose only record is what all of them hold, so that no
-    # attempt's own value is given for every one; of several files recorded in
+    # attempts, or of several actions alike in everything but the time, one whose
+    # only record is what all of them hold, so that no one's own value is given for
+    # every one; of several files recorded in
     # Amcache together one whose only record tells of them all; and without a
     # sleep time that a report of a wake does not give (Get-RowWithoutSleepTime).
     # Pure.
     param([hashtable]$Row)
-    if ($null -ne $Row['Attempts']) { return $CompiledHelperTypes['AttemptRunRow']::Shown($Row) }
+    if ($null -ne $Row['Attempts'] -or $null -ne $Row['Repeats']) { return $CompiledHelperTypes['AttemptRunRow']::Shown($Row) }
     if ($null -eq $Row['FilesTogether']) { return Get-RowWithoutSleepTime -Row $Row }
     $shown = $Row.Clone()
     $shown['Records'] = [object[]]@($Row['FilesTogether'])

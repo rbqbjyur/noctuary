@@ -65,24 +65,31 @@ namespace Noctuary.Helpers {
             return row;
         }
 
-        // Of a row of several attempts, one whose only record is what all of them
-        // hold, so that no attempt's own value is given for every one.
+        // What a row that stands for several says of them, its Attempts or its
+        // Repeats: Count and Last among them, and in both alike; null for any other.
+        public static Hashtable RunOf(Row row) { return row.Attempts ?? row.Repeats; }
+
+        // Of a row of several, one whose only record is what all of them hold, so
+        // that no one's own value is given for every one, the end of its session among
+        // them.
         public static Row Shown(Row row) {
             Row shown = (Row)row.Clone();
-            shown.Records = new object[] { row.Attempts["Shared"] };
+            shown.Records = new object[] { RunOf(row)["Shared"] };
             shown.Traces = new object[] { row.Traces[0] };
+            if (row.Repeats != null) { shown.CrossReferences = Empty.Objects; }
             return shown;
         }
 
-        // Of a row of several attempts how many are in the date window, "4,623 of
+        // Of a row of several how many are in the date window, "4,623 of
         // them in the date window"; of a spray, whose Descriptor speaks of accounts,
         // "12 of the refused logons in the date window"; "" where all are, or there
         // is none.
         public static string TellInWindow(Row row) {
-            if (row.Attempts["InWindow"] == null) { return ""; }
-            long inWindow = PowerShellValue.ReadNumber(row.Attempts["InWindow"]);
-            if (inWindow == PowerShellValue.ReadNumber(row.Attempts["Count"])) { return ""; }
-            return (inWindow == 0 ? "none" : OutputText.OfCount(inWindow)) + (row.Attempts["Spray"] == null ? " of them" : " of the refused logons") + " in the date window";
+            Hashtable run = RunOf(row);
+            if (run["InWindow"] == null) { return ""; }
+            long inWindow = PowerShellValue.ReadNumber(run["InWindow"]);
+            if (inWindow == PowerShellValue.ReadNumber(run["Count"])) { return ""; }
+            return (inWindow == 0 ? "none" : OutputText.OfCount(inWindow)) + (run["Spray"] == null ? " of them" : " of the refused logons") + " in the date window";
         }
 
         // An attempt's time, as a row's Attempts and RefusedBefore hold one:

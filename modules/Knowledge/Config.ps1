@@ -1114,6 +1114,47 @@ $AttemptLabels = @(
     @{ Action = 'cached interactive logon refused'; Label = '{} refused interactive logons with cached credentials (logon type 11)' }
 )
 
+# The actions of which those that follow one another, alike in everything but the
+# time, are one row (src\RepeatFolder.cs; our own choice): each of Action alone, by
+# records of RecordKind alone. What is shown of them has to be the same; KeyFields,
+# the record's own values that have to be the same beside it, an address however
+# it is written; a row with a record that has no value in one of them is never in a
+# run. TextPart: a part of the record's unnamed text ($DataParts) that one of the
+# kind has to have, '' where the kind asks for none; Details gives it of a run
+# alone, since those of one action have the whole text. Another PauseSeconds or
+# more after the last is a run of its own.
+# SidField and NameField: the account, which Get-ComputerAccountSid has to hold
+# for another host's computer account; '' where the kind asks for none. EndedVia:
+# what a session's end is taken in by (Via); one that lasted longer than the pause
+# is a row of its own; '' where there is no session. The words: One and Several of
+# them, and SeveralText, what Text, a text of the action's phrase, reads on their
+# rows, after 'First of' or 'Last of', <number> their number. The cause of a
+# failed update is its error and its source, not the address asked, which holds
+# the versions of the day. Of the error reports only those of WUDFVerifierFailure
+# have their parameters read, and so are of the kind.
+$FoldedKinds = @(
+    @{ Action = 'network logon of a name ending in $'; RecordKind = 'Security 4624 type 3'; TextPart = ''
+       SidField = 'TargetUserSid'; NameField = 'TargetUserName'
+       KeyFields = @('TargetUserSid', 'IpAddress', 'AuthenticationPackageName'); PauseSeconds = 3600; EndedVia = 'logon session ended by'
+       One = 'logon'; Several = 'logons'
+       Text = 'A network logon by account {}, whose name ends in $'; SeveralText = '<number> network logons by account {}, whose name ends in $' }
+    @{ Action = 'security intelligence update failed'; RecordKind = 'Defender 2001'; TextPart = ''
+       SidField = ''; NameField = ''
+       KeyFields = @('Error Code', 'Error Description', 'Update Source'); PauseSeconds = 21600; EndedVia = ''
+       One = 'failed update'; Several = 'failed updates'
+       Text = 'A security intelligence update failed'; SeveralText = '<number> failed security intelligence updates' }
+    @{ Action = 'share connection failed'; RecordKind = 'SMBClient 31010'; TextPart = ''
+       SidField = ''; NameField = ''
+       KeyFields = @('ShareName', 'Reason', 'Status'); PauseSeconds = 3600; EndedVia = ''
+       One = 'failure'; Several = 'failures'
+       Text = 'A share could not be opened on a server'; SeveralText = '<number> failures to open a share on a server' }
+    @{ Action = 'Windows error report created'; RecordKind = 'Windows Error Reporting 1001'; TextPart = 'Parameters'
+       SidField = ''; NameField = ''
+       KeyFields = @('EventName', 'Parameters'); PauseSeconds = 3600; EndedVia = ''
+       One = 'report'; Several = 'reports'
+       Text = 'A Windows Error Reporting report was created'; SeveralText = '<number> Windows Error Reporting reports' }
+)
+
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
 # acted is not settled. It is shown for what it is and names nobody in Account

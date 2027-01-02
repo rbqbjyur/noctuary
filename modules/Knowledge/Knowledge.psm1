@@ -41,7 +41,7 @@ Export-ModuleMember -Function @(
 ) -Variable @(
     'ActionKinds', 'ActionLevels', 'ActionsOfSeveralRecords', 'ActionTraces', 'AttemptLabels', 'AttemptRuns', 'AttributionFields', 'AutomaticServices', 'AutostartPlaces', 'AutostartReleasesRead', 'AutostartTechniques', 'BroaderActions', 'CarriedOutActions', 'CleanInstallTasks'
     'ClockFields', 'CrossReferences', 'DataParts', 'DescriptorPieces', 'DetailFields', 'DetectionRules', 'EitherActionRecords', 'EventLogs'
-    'EventsToRead', 'FieldRoles', 'GapConditionValues', 'GapStatements', 'GroupConditions', 'HeaderFields', 'HiveBatchFile', 'HiveReadFact'
+    'EventsToRead', 'FieldRoles', 'FoldedKinds', 'GapConditionValues', 'GapStatements', 'GroupConditions', 'HeaderFields', 'HiveBatchFile', 'HiveReadFact'
     'HostRoleTests', 'HostRoleWords', 'IdentifierValues', 'Indicators', 'IndicatorsLeftOut', 'IndicatorTests', 'JoinRules', 'KindsWithNoRow'
     'KnowledgePointInTime', 'KnownNormalCases', 'LogonSessionEndedVia', 'LogonTypes', 'MessageReferences', 'MessageTexts', 'NoiseContext'
     'NoiseRules', 'NoStrings', 'NotDeterminedActions', 'NotDeterminedPrograms', 'OpenValueLabels', 'OrdinaryAutostartEntries', 'OtherRecordKinds', 'OwnDescriptorPieces', 'OwnDetailFields'

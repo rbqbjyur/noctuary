@@ -65,6 +65,8 @@ namespace Noctuary.Helpers {
         public Hashtable EngineErrors; // of a PowerShell engine with errors, @{ RecordKind; Count; Blocked; First; Last; FirstRecord }: how many,
                                        // of them the scripts an antivirus blocked, two times @{ Time; KnownUtc }, and the first one's record,
                                        // null where the row is the first error's own; else null
+        // By the step 'folding the repeated actions':
+        public Hashtable Repeats;      // of one of several actions alike in everything but the time (RepeatRow.cs), else null
         // By the step 'folding the files recorded in Amcache' (New-RecordedFileRow):
         public object FilesTogether;   // of the one row of several files a KeptRecord that tells of them all, else null
         // By the step 'pairing the first and last rows' (Invoke-RowPair):
