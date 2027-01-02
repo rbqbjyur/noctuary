@@ -835,7 +835,12 @@ searching, not reading, so it takes no time on row heights or colour
   the time's own date, as the knowledge base states they are read, and
   `Time (host local)` from UTC the same way, never by the bias in force
   when the host was collected; its caveat names what the conversion
-  rested on, the value as written kept in Details;
+  rested on, the value as written kept in Details. One exception (added
+  2027-01-02): the time up to which Defender removed its history, where its
+  text has no zone, is converted by the offset in force when its record
+  was written, which is how the knowledge base states it is written; it is
+  a value of the row, not its time, and the label of the text as written,
+  in Details, says that it is the host's local time;
   a time in an hour a clock change repeats or skips says so (amended
   2026-12-16: the method was not named). Rows are sorted by row time,
   then Source, then Details, each compared as text by its UTF-16 code

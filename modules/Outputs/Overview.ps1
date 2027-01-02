@@ -55,6 +55,7 @@ $CaveatMeanings = @(
     @{ Holds = 'time: to the minute, its seconds are not recorded'; Means = 'the act came within the minute that begins at the row''s time' }
     @{ Holds = 'time: most likely that of enabling the content'; Means = 'the content may have been enabled later than the row''s time' }
     @{ Holds = 'time: of unknown zone'; Means = 'the time is as its source wrote it, not known to be UTC, so its place among the others is not sure' }
+    @{ Holds = 'time: the Timestamp given is of unknown zone'; Means = 'the time up to which Defender removed its history is as its record wrote it, perhaps hours from UTC' }
     @{ Holds = 'time: the last write of the Run box''s key'; Means = 'each command on the row was opened at or before its time, not known when' }
     @{ Holds = 'time: kept on the date window''s margin'; Means = 'the action may lie outside the date window' }
     @{ Holds = 'time: began before the date window'; Means = 'the action''s start lies before the window: the action was under way when the window opens or, for a network logon or a Remote Desktop connection, may have been' }

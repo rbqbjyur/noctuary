@@ -213,7 +213,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             RecordKind = 'string'; Field = 'string'
-            Verdict = 'one of: shown, interpolated, extrapolated, not held'; Releases = 'string-list'
+            Verdict = 'one of: shown, interpolated, extrapolated, not held, by its text'; Releases = 'string-list'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -1554,8 +1554,8 @@ function Test-TableReference {
         if (-not $kindHolds) {
             $problems.Add(('table TimeFields row {0} field RecordKind: ''{1}'' is not the own kind of {2}''s event' -f $rowNumber, $row['RecordKind'], $row['Field']))
         }
-        if (($row['Verdict'] -ceq 'not held') -ne ($row['Releases'].Count -eq 0)) {
-            $problems.Add(('table TimeFields row {0} field Releases: releases go with every verdict but ''not held''' -f $rowNumber))
+        if (($row['Verdict'] -cin 'not held', 'by its text') -ne ($row['Releases'].Count -eq 0)) {
+            $problems.Add(('table TimeFields row {0} field Releases: releases go with every verdict but ''not held'' and ''by its text''' -f $rowNumber))
         }
     }
 

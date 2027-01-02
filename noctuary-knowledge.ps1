@@ -2475,15 +2475,17 @@ $EventLogs = @(
 # $TimeFields: each field that holds a time and the releases it is held in
 # UTC on, a row a verdict: 'shown' by evidence of that release,
 # 'interpolated' or 'extrapolated' from others', 'not held' (no releases)
-# where its zone is not. On a release no row of the field names, the time is
-# of unknown zone. RecordKind: the record's own kind, never a narrower one;
-# '' for TimeCreated alone, whose rows hold for every record.
+# where its zone is not, 'by its text' (no releases) where the time's own text
+# tells it, UTC or the host's local time, which a step of its own reads
+# (Set-RemovedHistoryTime) and nothing else takes for UTC. On a release no
+# row of the field names, the time is of unknown zone. RecordKind: the
+# record's own kind, never a narrower one; '' for TimeCreated alone, whose
+# rows hold for every record.
 $TimeFields = @(
     @{ RecordKind = ''; Field = 'TimeCreated'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1803', 'Windows 10 20H2', 'Windows 11 26H1', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2025'); Grade = 'research'; RestsOn = 'the zone of the field' }
     @{ RecordKind = ''; Field = 'TimeCreated'; Verdict = 'interpolated'; Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2022'); Grade = 'research'; RestsOn = 'the zone of the field' }
     @{ RecordKind = ''; Field = 'TimeCreated'; Verdict = 'extrapolated'; Releases = @('Windows 11 26H2'); Grade = 'research'; RestsOn = 'the zone of the field' }
-    # Held in UTC on a condition no field shows.
-    @{ RecordKind = 'Defender 1013'; Field = 'Timestamp'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
+    @{ RecordKind = 'Defender 1013'; Field = 'Timestamp'; Verdict = 'by its text'; Releases = @(); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
     @{ RecordKind = 'Defender 1116'; Field = 'Detection Time'; Verdict = 'shown'; Releases = @('Windows 10 1709', 'Windows 10 21H2', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
     @{ RecordKind = 'Defender 1116'; Field = 'Detection Time'; Verdict = 'interpolated'; Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
     @{ RecordKind = 'Defender 1116'; Field = 'Detection Time'; Verdict = 'extrapolated'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
