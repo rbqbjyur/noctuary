@@ -259,6 +259,13 @@ $ServiceNotTied = @{
 # put down by (Set-AutostartOrigin): no record says who set the entry.
 $AutostartVia = 'autostart entry'
 
+# Why the start of a program by a user's own autostart entry is put down to that
+# user as most likely alone (New-AutostartOrigin).
+$LikelyAutostartNotes = @{
+    Key = 'the log does not show whether the user''s key was read or the machine''s'
+    Run = 'the run is the only one of the program between the entry''s two records'
+}
+
 # How the start that a service's stop ended stands on the stop's row
 # (Add-ServiceStart): our own tie, which gives the row its time and nothing else.
 $ServiceStartOfStop = @{ Via = 'the service''s start'; Label = 'Started' }

@@ -104,7 +104,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     indicator matches or the program that ran is not known to be the one it names, on the
     same drive.
   - A start by an entry in a user's own hive is put down to that user, with `Who set the
-    entry: not recorded` in Details; any other is `not determined`.
+    entry: not recorded` in Details; any other is `not determined`. It is so as `most
+    likely (reason)` where the program's run is tied to the entry's start as most likely,
+    or where the log does not show whether the user's key was read or the machine's.
 - A file of a Startup folder that the collector's record says it could not collect is
   named in the Warnings and in `not-read.csv`.
 - The files output, `<host>_files`: the files, folders and addresses that a record

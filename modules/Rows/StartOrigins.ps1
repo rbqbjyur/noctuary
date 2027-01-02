@@ -48,13 +48,14 @@ function New-StartOrigin {
     # What a start is put down by, as Find-StartOrigin gives it: a task's run or
     # a service's start, -Via, with nothing tied yet; or, with -Via '', the
     # account that -Field of -Record names, the record cited as -CitedAs on a row
-    # that is not its own. Pure.
+    # that is not its own. Likely: why that is most likely alone, '' where the
+    # record shows it. Pure.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([string]$Via = '', $Record = $null, [string]$RecordKind = '', [string]$Field = '', [string]$CitedAs = '')
     return @{
         Via = $Via; Entry = $null; OrderNotTold = $false; NotTied = ''
-        Record = $Record; RecordKind = $RecordKind; Field = $Field; CitedAs = $CitedAs
+        Record = $Record; RecordKind = $RecordKind; Field = $Field; CitedAs = $CitedAs; Likely = ''
         Caveats = $NoStrings; IsHandedOn = $true
     }
 }
@@ -482,6 +483,7 @@ function Add-StartOrigin {
         if ($null -eq $origin) { continue }
         if ($null -ne $origin['Record']) {
             $row['NamedBy'] = @{ Record = $origin['Record']; Field = $origin['Field'] }
+            if ($origin['Likely'].Length -gt 0) { $row['NamedBy']['Likely'] = $origin['Likely'] }
             $counts['NamedRows']++
             $isThere = $false
             foreach ($record in $row['Records']) { if ($record['Id'] -eq $origin['Record']['Id']) { $isThere = $true } }
