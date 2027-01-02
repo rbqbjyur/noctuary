@@ -323,6 +323,19 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The write to a Microsoft account that Windows makes at its sign-in with cached
   credentials (Security 4738, no change shown) stands on the row of that logon, except
   where the host is a domain controller or its role is not known.
+- What Windows writes beside a new account (Security 4720) stands on the row of its
+  creation, in place of up to nine rows: the account enabled (4722), its password set
+  (4724), its changes (4738), and its place in the group Users given or taken away (4732,
+  4733), each at most 1 s after the 4720 and by the same account. Details give what each
+  adds: when the account was enabled and its password set, the group, and the changes of
+  its flags. A new password that the same account sets within that second is on that row
+  too; of several, Details give the time of the last. A place in any other group, as
+  Administrators, keeps its row, and so do a later password, a change that shows a
+  delegation, a SID history or another flag, a record by another account, and what stands
+  beside an account that Windows' setup creates.
+- The change of an account (Security 4738) that Windows writes as a password is set for
+  it stands on the row of that password (4724): the nearest at most 1 s from it, by the
+  same account in the same logon session, with no change of the account's flags.
 - A Remote Desktop connection tried from the examined host has the records its client
   wrote for it on its row (1025, 1027 to 1029, 1102, 1103, 1401, 1402), matched by
   process ID: a row with a 1025 is one whose destination gave it a session. The row of

@@ -1580,6 +1580,7 @@ $RecordKinds = @(
     @{ Name = 'Security 4720 where SidHistory is not - or %%1793'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4720 where SubjectUserSid is S-1-5-18 and TargetSid ends with -1000 and TargetSid starts with S-1-5-21- and TargetUserName is defaultuser0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4720 where SubjectUserSid is S-1-5-18 and TargetSid ends with -504 and TargetSid starts with S-1-5-21-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4720 where TargetSid does not end with -504 and TargetUserName is not defaultuser0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4720 where UserPrincipalName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4722'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4722; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4723'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4723; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1603,7 +1604,9 @@ $RecordKinds = @(
     @{ Name = 'Security 4732'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4732; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4732 where MemberSid is S-1-5-17 and SubjectUserSid is S-1-5-18 and TargetSid is S-1-5-32-568'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4732; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4732 where MemberSid is S-1-5-4 or S-1-5-11 and SubjectUserSid is S-1-5-18 and TargetSid is S-1-5-32-545'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4732; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4732 where TargetSid is S-1-5-32-545'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4732; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4733'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4733; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4733 where TargetSid is S-1-5-32-545'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4733; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4734'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4734; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4735'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4735; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4735 where SamAccountName is - and SidHistory is - and SubjectUserSid is S-1-5-18 or S-1-5-7 and TargetSid starts with S-1-5-32-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4735; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1620,6 +1623,8 @@ $RecordKinds = @(
     @{ Name = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and OldUacValue is the same as NewUacValue and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is the same as TargetUserName and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -500 and TargetSid starts with S-1-5-21- and UserAccountControl is - and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and OldUacValue is the same as NewUacValue and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is the same as TargetUserName and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -501 and TargetSid starts with S-1-5-21- and UserAccountControl is - and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and OldUacValue is the same as NewUacValue and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is the same as TargetUserName and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -503 and TargetSid starts with S-1-5-21- and UserAccountControl is - and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and NewUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and OldUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and SidHistory is - or %%1793'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and OldUacValue is the same as NewUacValue and SidHistory is - or %%1793'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4738 where SamAccountName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4738 where SidHistory is not - or %%1793'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4738 where UserPrincipalName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -2085,6 +2090,8 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4720 where SubjectUserSid is S-1-5-18 and TargetSid ends with -504 and TargetSid starts with S-1-5-21-'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4720 where SubjectUserSid is S-1-5-18 and TargetSid ends with -504 and TargetSid starts with S-1-5-21-'; Field = 'TargetSid'; Test = 'ends-with'; Values = @('-504'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4720 where SubjectUserSid is S-1-5-18 and TargetSid ends with -504 and TargetSid starts with S-1-5-21-'; Field = 'TargetSid'; Test = 'starts-with'; Values = @('S-1-5-21-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4720 where TargetSid does not end with -504 and TargetUserName is not defaultuser0'; Field = 'TargetSid'; Test = 'not-ends-with'; Values = @('-504'); AnyCase = $false; Grade = 'research'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Security 4720 where TargetSid does not end with -504 and TargetUserName is not defaultuser0'; Field = 'TargetUserName'; Test = 'not-in'; Values = @('defaultuser0'); AnyCase = $false; Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ RecordKind = 'Security 4720 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4725 where SubjectUserName is MINWINPC$ and SubjectUserSid is S-1-5-18 and TargetSid ends with -500 and TargetSid starts with S-1-5-21-'; Field = 'SubjectUserName'; Test = 'equals'; Values = @('MINWINPC$'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4725 where SubjectUserName is MINWINPC$ and SubjectUserSid is S-1-5-18 and TargetSid ends with -500 and TargetSid starts with S-1-5-21-'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -2124,6 +2131,8 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4732 where MemberSid is S-1-5-4 or S-1-5-11 and SubjectUserSid is S-1-5-18 and TargetSid is S-1-5-32-545'; Field = 'MemberSid'; Test = 'in'; Values = @('S-1-5-4', 'S-1-5-11'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4732 where MemberSid is S-1-5-4 or S-1-5-11 and SubjectUserSid is S-1-5-18 and TargetSid is S-1-5-32-545'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4732 where MemberSid is S-1-5-4 or S-1-5-11 and SubjectUserSid is S-1-5-18 and TargetSid is S-1-5-32-545'; Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-545'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4732 where TargetSid is S-1-5-32-545'; Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-545'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4733 where TargetSid is S-1-5-32-545'; Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-545'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4735 where SamAccountName is - and SidHistory is - and SubjectUserSid is S-1-5-18 or S-1-5-7 and TargetSid starts with S-1-5-32-'; Field = 'SamAccountName'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4735 where SamAccountName is - and SidHistory is - and SubjectUserSid is S-1-5-18 or S-1-5-7 and TargetSid starts with S-1-5-32-'; Field = 'SidHistory'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4735 where SamAccountName is - and SidHistory is - and SubjectUserSid is S-1-5-18 or S-1-5-7 and TargetSid starts with S-1-5-32-'; Field = 'SubjectUserSid'; Test = 'in'; Values = @('S-1-5-18', 'S-1-5-7'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -2301,6 +2310,13 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and OldUacValue is the same as NewUacValue and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is the same as TargetUserName and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -503 and TargetSid starts with S-1-5-21- and UserAccountControl is - and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Field = 'UserParameters'; Test = 'in'; Values = @('-', '%%1793'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and OldUacValue is the same as NewUacValue and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is the same as TargetUserName and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -503 and TargetSid starts with S-1-5-21- and UserAccountControl is - and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Field = 'UserPrincipalName'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and OldUacValue is the same as NewUacValue and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is the same as TargetUserName and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -503 and TargetSid starts with S-1-5-21- and UserAccountControl is - and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Field = 'UserWorkstations'; Test = 'in'; Values = @('-', '%%1793'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and NewUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and OldUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and SidHistory is - or %%1793'; Field = 'AllowedToDelegateTo'; Test = 'in'; Values = @('-', '%%1793'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and NewUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and OldUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and SidHistory is - or %%1793'; Field = 'NewUacValue'; Test = 'in'; Values = @('-', '0x10', '0x11', '0x14', '0x15', '0x210', '0x211', '0x214', '0x215'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and NewUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and OldUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and SidHistory is - or %%1793'; Field = 'OldUacValue'; Test = 'in'; Values = @('-', '0x10', '0x11', '0x14', '0x15', '0x210', '0x211', '0x214', '0x215'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and NewUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and OldUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and SidHistory is - or %%1793'; Field = 'SidHistory'; Test = 'in'; Values = @('-', '%%1793'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and OldUacValue is the same as NewUacValue and SidHistory is - or %%1793'; Field = 'AllowedToDelegateTo'; Test = 'in'; Values = @('-', '%%1793'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and OldUacValue is the same as NewUacValue and SidHistory is - or %%1793'; Field = 'OldUacValue'; Test = 'equals-field'; Values = @('NewUacValue'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and OldUacValue is the same as NewUacValue and SidHistory is - or %%1793'; Field = 'SidHistory'; Test = 'in'; Values = @('-', '%%1793'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4738 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4738 where SidHistory is not - or %%1793'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-', '%%1793'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4738 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
@@ -5464,6 +5480,16 @@ $CrossReferences = @(
 # right record the first after a left one ('left first').
 $TakenInRules = @(
     # Usually, never always.
+    @{ Name = 'user account changed (Security 4738), part of account password reset attempted'; Action = 'account password reset attempted'; RightAction = 'user account changed'
+       LeftKind = 'Security 4724'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and OldUacValue is the same as NewUacValue and SidHistory is - or %%1793'; RightField = 'TargetSid'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
+       WindowSeconds = 1; SameBoot = $false; Between = @()
+       AlsoEqual = @('SubjectUserSid=SubjectUserSid=equal', 'SubjectLogonId=SubjectLogonId=number'); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'user account changed'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
     @{ Name = 'explicit credentials used (Security 4648), part of batch logon'; Action = 'batch logon'; RightAction = 'explicit credentials used'
        LeftKind = 'Security 4624 type 4'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4648 where ProcessName does not end with \consent.exe and SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
@@ -5767,6 +5793,56 @@ $TakenInRules = @(
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('workstation', 'member server', 'standalone server'); Releases = @(); First = ''; FirstOf = @()
        Via = 'security group member added'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'security group member added (Security 4732), part of user account created'; Action = 'user account created'; RightAction = 'security group member added'
+       LeftKind = 'Security 4720 where TargetSid does not end with -504 and TargetUserName is not defaultuser0'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4732 where TargetSid is S-1-5-32-545'; RightField = 'MemberSid'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
+       WindowSeconds = 1; SameBoot = $false; Between = @()
+       AlsoEqual = @('SubjectUserSid=SubjectUserSid=equal'); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'security group member added'; Brings = @('TargetUserName'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'security group member removed (Security 4733), part of user account created'; Action = 'user account created'; RightAction = 'security group member removed'
+       LeftKind = 'Security 4720 where TargetSid does not end with -504 and TargetUserName is not defaultuser0'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4733 where TargetSid is S-1-5-32-545'; RightField = 'MemberSid'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
+       WindowSeconds = 1; SameBoot = $false; Between = @()
+       AlsoEqual = @('SubjectUserSid=SubjectUserSid=equal'); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'security group member removed'; Brings = @('TargetUserName', 'TimeCreated'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'account enabled (Security 4722), part of user account created'; Action = 'user account created'; RightAction = 'account enabled'
+       LeftKind = 'Security 4720 where TargetSid does not end with -504 and TargetUserName is not defaultuser0'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4722'; RightField = 'TargetSid'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
+       WindowSeconds = 1; SameBoot = $false; Between = @()
+       AlsoEqual = @('SubjectUserSid=SubjectUserSid=equal'); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'account enabled'; Brings = @('TimeCreated'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'account password reset attempted (Security 4724), part of user account created'; Action = 'user account created'; RightAction = 'account password reset attempted'
+       LeftKind = 'Security 4720 where TargetSid does not end with -504 and TargetUserName is not defaultuser0'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4724'; RightField = 'TargetSid'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'every'
+       WindowSeconds = 1; SameBoot = $false; Between = @()
+       AlsoEqual = @('SubjectUserSid=SubjectUserSid=equal'); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'account password reset attempted'; Brings = @('TimeCreated'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'user account changed (Security 4738), part of user account created'; Action = 'user account created'; RightAction = 'user account changed'
+       LeftKind = 'Security 4720 where TargetSid does not end with -504 and TargetUserName is not defaultuser0'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4738 where AllowedToDelegateTo is - or %%1793 and NewUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and OldUacValue is -, 0x10, 0x11, 0x14, 0x15, 0x210, 0x211, 0x214 or 0x215 and SidHistory is - or %%1793'; RightField = 'TargetSid'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'every'
+       WindowSeconds = 1; SameBoot = $false; Between = @()
+       AlsoEqual = @('SubjectUserSid=SubjectUserSid=equal'); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'user account changed'; Brings = @('UserAccountControl'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'security group member removed (Security 4729), part of user account deleted'; Action = 'user account deleted'; RightAction = 'security group member removed'
        LeftKind = 'Security 4726'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'

@@ -557,7 +557,10 @@ repeat on most rows and give the analyst nothing to act on.
   controller asks of itself for one, the credentials check before a
   logon or a refused one, the explicit credentials behind a logon of the
   window manager or the font driver host, an installer's closing record,
-  a new or deleted account's place in the group None, the lookups of a
+  a new or deleted account's place in the group None, what stands beside
+  a new account (that it was enabled, its password set, its changes, its
+  place in the group Users given or taken away) and the change beside a
+  new password (both added 2027-01-02, below), the lookups of a
   group's members by the process that asks for a restore point (added
   2026-12-31), the providers,
   console and listener of a PowerShell engine as it starts, the client's error
@@ -609,6 +612,20 @@ repeat on most rows and give the analyst nothing to act on.
   A sign-in with a Microsoft account's cached credentials writes the account
   with nothing shown as changed (4738); it goes into that logon only where the
   host is known to be no domain controller.
+  A new account's records go into its creation where they name it, were
+  written by the same account and stand at most 1 s after the 4720 (added
+  2027-01-02). A new password that somebody sets within that second is then
+  no row: the records do not tell it from the creation's own, of which Windows
+  often writes two within 0.1 s. Details give the time of the last one; JSON
+  Lines lists each record. Kept as rows
+  are a place in any other group, which gives the account its rights; a
+  change that shows a delegation, a SID history or a flag other than an
+  ordinary new account's; and what stands beside an account that Windows'
+  setup creates, for which the knowledge base holds no such tie: a noise rule
+  takes that creation, and would take them with it. The knowledge base
+  counts a 4738 by ANONYMOUS LOGON, which a domain controller can write
+  beside a creation or a new password, as part of the act too; it names
+  another account than the act's, so it keeps its row.
   The row that takes them in keeps its own time, techniques and phrase,
   and the account its own records name. Where they name none, and the
   record taken in names who acted, the row is put down to that account:
@@ -619,7 +636,8 @@ repeat on most rows and give the analyst nothing to act on.
   logon's ID and authentication package; a product's version, language
   and manufacturer; the SID in a PowerShell record's header, and the
   process ID where the engine's own record holds none; the groups looked
-  up, added 2026-12-31), a Source
+  up, added 2026-12-31; when a new account was enabled and its password set,
+  its group, and its flags that changed, added 2027-01-02), a Source
   reference for each kind of record, and those indicators that are a
   sign of a record (ADR 0008). A noise rule reads its own records alone,
   and what it took in is dropped or kept with it.
