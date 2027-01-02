@@ -22,8 +22,9 @@ namespace Noctuary.Helpers {
 
     public sealed class RowAttribution {
         // A row of $AttributionFields: the field that holds the account the owner's
-        // decision names, where its SID begins with one of SidBegins, any where none.
-        private sealed class Decision { public string RecordKind; public string Field; public string RequesterField; public string[] SidBegins; }
+        // decision names, where its SID begins with one of SidBegins, any where none,
+        // and the caveat of a row put down so.
+        private sealed class Decision { public string RecordKind; public string Field; public string RequesterField; public string[] SidBegins; public string Caveat; }
 
         // A row of $DefenderSettings: a value's name, or that of a key for any below it.
         private sealed class DefenderSetting { public string Name; public bool IsKey; }
@@ -77,7 +78,8 @@ namespace Noctuary.Helpers {
             decisions = DetailTables.ReadGroups(tables["AttributionFields"], delegate(IDictionary row) {
                 return new Decision {
                     RecordKind = PowerShellValue.ReadText(row["RecordKind"]), Field = PowerShellValue.ReadText(row["Field"]),
-                    RequesterField = PowerShellValue.ReadText(row["RequesterField"]), SidBegins = PowerShellValue.ReadTexts(row["SidBegins"])
+                    RequesterField = PowerShellValue.ReadText(row["RequesterField"]), SidBegins = PowerShellValue.ReadTexts(row["SidBegins"]),
+                    Caveat = PowerShellValue.ReadText(row["Caveat"])
                 };
             });
             foreach (List<Decision> ofAction in decisions.Values) {
@@ -136,8 +138,13 @@ namespace Noctuary.Helpers {
             string note = "";        // the first of those of the others
             foreach (string action in row.Actions) {
                 ActionFacts facts = FactsOf(action);
-                List<NamedAccount> decided = DecidedAccounts(row, facts);
-                if (decided.Count > 0) { return Definitive(decided, row); }
+                List<string> caveats = new List<string>();
+                List<NamedAccount> decided = DecidedAccounts(row, facts, caveats);
+                if (decided.Count > 0) {
+                    Attribution found = Definitive(decided, row);
+                    found.Caveats = caveats.ToArray();
+                    return found;
+                }
                 if (facts.IsTaskRun) { putDownBy = taskChangeVia; }
                 if (facts.IsCarriedOut) { isCarriedOut = true; }
                 if (facts.Note == "") { isLeftOpen = true; } else if (note == "") { note = facts.Note; }
@@ -293,15 +300,17 @@ namespace Noctuary.Helpers {
         }
 
         // Those of the nearest kind of action whose decision finds any in the row's
-        // records.
-        private List<NamedAccount> DecidedAccounts(Row row, ActionFacts facts) {
+        // records; caveats: theirs, each once.
+        private List<NamedAccount> DecidedAccounts(Row row, ActionFacts facts, List<string> caveats) {
             List<NamedAccount> accounts = new List<NamedAccount>();
             foreach (List<Decision> ofName in facts.Decisions) {
                 foreach (Decision decision in ofName) {
                     foreach (object item in row.Records) {
                         KeptRecord record = RowTimes.ReadRecord(item);
                         NamedAccount account = Array.IndexOf(record.Kinds, decision.RecordKind) < 0 ? null : recordAccounts.InField(record, decision.Field);
-                        if (account != null && HasSidOf(decision, account)) { accounts.Add(account); }
+                        if (account == null || !HasSidOf(decision, account)) { continue; }
+                        accounts.Add(account);
+                        if (decision.Caveat != "" && !caveats.Contains(decision.Caveat)) { caveats.Add(decision.Caveat); }
                     }
                 }
                 if (accounts.Count > 0) { break; }

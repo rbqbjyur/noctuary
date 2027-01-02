@@ -351,7 +351,7 @@ $TableShapes = @{
     AttributionFields = @{
         Form   = 'rows'
         Fields = @{
-            Action = 'string'; RecordKind = 'string'; Field = 'string'; RequesterField = 'string'; SidBegins = 'string-list'; DecidedBy = 'string'
+            Action = 'string'; RecordKind = 'string'; Field = 'string'; RequesterField = 'string'; SidBegins = 'string-list'; Caveat = 'string'; DecidedBy = 'string'
         }
     }
     NotDeterminedActions = @{
@@ -365,6 +365,7 @@ $TableShapes = @{
     }
     GivenAccounts = @{ Form = 'rows'; Fields = @{ Field = 'string'; Form = 'one of: qualified name, SID'; RecordKinds = 'string-list'; DecidedBy = 'string' } }
     ServiceAccountFields = @{ Form = 'strings' }
+    UncountedHeaderKinds = @{ Form = 'strings' }
     DefenderSettings = @{
         Form   = 'rows'
         Fields = @{ Test = 'one of: equals, below'; Name = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }

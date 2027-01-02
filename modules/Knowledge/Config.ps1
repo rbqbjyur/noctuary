@@ -532,37 +532,44 @@ $EitherActionRecords = @(
 # not an acting role: the account in Field, of the RecordKind record, for
 # Action and every narrower kind. RequesterField: the account that asked for
 # it, for Details; '' for none. SidBegins: the row holds only for an account
-# whose SID begins with one of these; none for any. DecidedBy: by whom, and
+# whose SID begins with one of these; none for any. Caveat: what a row put down
+# by this one says of what that shows; '' for nothing. DecidedBy: by whom, and
 # when.
 $AttributionFields = @(
-    @{ Action = 'logon'; RecordKind = 'Security 4624'; Field = 'TargetUserName'; RequesterField = 'SubjectUserName'; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'logoff'; RecordKind = 'Security 4634'; Field = 'TargetUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'logoff'; RecordKind = 'Security 4647'; Field = 'TargetUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'remote desktop session reconnected'; RecordKind = 'Security 4778'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'remote desktop session disconnected'; RecordKind = 'Security 4779'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'console session switched back to'; RecordKind = 'Security 4778'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'console session switched away from'; RecordKind = 'Security 4779'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'logon'; RecordKind = 'Security 4624'; Field = 'TargetUserName'; RequesterField = 'SubjectUserName'; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'logoff'; RecordKind = 'Security 4634'; Field = 'TargetUserName'; RequesterField = ''; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'logoff'; RecordKind = 'Security 4647'; Field = 'TargetUserName'; RequesterField = ''; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'remote desktop session reconnected'; RecordKind = 'Security 4778'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'remote desktop session disconnected'; RecordKind = 'Security 4779'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'console session switched back to'; RecordKind = 'Security 4778'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'console session switched away from'; RecordKind = 'Security 4779'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2026-12-21' }
     # The record names the account of the session that was locked, which need not
     # be who locked it (the knowledge base, inferred): the session's own, as of a
     # logoff or a disconnect. A lock was put down so before its row stood here.
-    @{ Action = 'session locked'; RecordKind = 'Security 4800'; Field = 'TargetUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2027-01-01' }
-    @{ Action = 'special privileges assigned to a System logon'; RecordKind = 'Security 4672 where SubjectUserSid is S-1-5-18'; Field = 'SubjectUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-22' }
+    @{ Action = 'session locked'; RecordKind = 'Security 4800'; Field = 'TargetUserName'; RequesterField = ''; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2027-01-01' }
+    @{ Action = 'special privileges assigned to a System logon'; RecordKind = 'Security 4672 where SubjectUserSid is S-1-5-18'; Field = 'SubjectUserName'; RequesterField = ''; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2026-12-22' }
     # A use is put down to the account SRUM says the program ran as, where that
     # is a user's; any other names nobody ($NotDeterminedActions).
-    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'Sid'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'ADR 0011' }
-    @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'Sid'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'ADR 0011' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'Sid'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); Caveat = ''; DecidedBy = 'ADR 0011' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'Sid'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); Caveat = ''; DecidedBy = 'ADR 0011' }
     # An installation that finished is put down to the account in its record's
     # header, where that is a user's: its 11707, or a 1033 whose status is 0.
     # Any other names nobody ($NotDeterminedActions), one that failed too.
-    @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'owner 2026-12-29' }
-    @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'owner 2026-12-29' }
+    @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); Caveat = ''; DecidedBy = 'owner 2026-12-29' }
+    @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); Caveat = ''; DecidedBy = 'owner 2026-12-29' }
+    # A WinRM client's record names in its header the account the program that
+    # asked ran as, whichever account's credentials it gave (the knowledge base,
+    # inferred). S-1-5-18 in a 142 is the BITS service's own request: nobody.
+    @{ Action = 'WinRM session started'; RecordKind = 'WinRM 6'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); Caveat = 'account: the record shows whose program asked, not that the person did it'; DecidedBy = 'owner 2027-01-01' }
+    @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); Caveat = 'account: the record shows whose program asked, not that the person did it'; DecidedBy = 'owner 2027-01-01' }
+    @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); Caveat = 'account: the record shows whose program asked, not that the person did it'; DecidedBy = 'owner 2027-01-01' }
     # An exit whose start is not recorded is put down to the account its own
     # record names, as a start is, though that says whom the process ran as, not
     # who ended it (ADR 0011). Sysmon 5's row stands at the broader kind, so that
     # a 4689 on the same row is taken first: the two can name one account of
     # Windows' own differently.
-    @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'SubjectUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-29' }
-    @{ Action = 'program running'; RecordKind = 'Sysmon 5'; Field = 'User'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-29' }
+    @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'SubjectUserName'; RequesterField = ''; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2026-12-29' }
+    @{ Action = 'program running'; RecordKind = 'Sysmon 5'; Field = 'User'; RequesterField = ''; SidBegins = @(); Caveat = ''; DecidedBy = 'owner 2026-12-29' }
 )
 
 # Kinds of action, with every narrower one, that are never put down to who was
@@ -818,6 +825,11 @@ $HandHeldTables = @{
         # it as a SID. Not side acting: that would name SYSTEM as who installed.
         @{ RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
         @{ RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
+        # And of a WinRM client's, the account its program ran as, for the same
+        # use. Not counted among a record's accounts ($UncountedHeaderKinds).
+        @{ RecordKind = 'WinRM 6'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        @{ RecordKind = 'WinRM 142'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        @{ RecordKind = 'WinRM 161'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         # The host that was asked for, a name or an address as the program gave
         # it. OtherServer: Set-SmbServer's.
         @{ RecordKind = 'SMBClient 30803'; Field = 'OtherServer'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
@@ -1089,7 +1101,8 @@ $AttemptLabels = @(
 
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
-# acted is not settled. It is shown for what it is and names nobody in Account.
+# acted is not settled. It is shown for what it is and names nobody in Account
+# (a WinRM record's does where it is a person's: $AttributionFields).
 # And the sensitive privileges a logon was given, the mark of an administrator's
 # session: the knowledge base ranks them for logon alone. A narrower kind it
 # ranks nothing for (system logon) takes logon's fields, and has no row here:

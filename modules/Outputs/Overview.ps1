@@ -71,6 +71,7 @@ $CaveatMeanings = @(
     @{ Holds = 'account: not every one put forward was active at every attempt'; Means = 'the row stands for several attempts: an account put forward was active at one of them at least' }
     @{ Holds = $NetworkLogonAloneCaveat; Means = 'an account put forward may have held no more than a connection from another host, such as to a share' }
     @{ Holds = $ProgramCredentialsAloneCaveat; Means = 'an account put forward may never have signed in: its password was given to start a program, as with runas or at an elevation prompt' }
+    @{ Holds = 'account: the record shows whose program asked'; Means = 'the account is the one the program that asked ran as (inferred from the record), whichever account''s credentials it gave: a person need not have done it' }
     @{ Holds = 'account: named as the process''s creator'; Means = 'whom a process start with a Target account names as its creator is known from other releases of Windows alone' }
     @{ Holds = $PasswordGiverCaveat; Means = 'the program ran as an account other than the one the row is put down to: its password was given, by that person or by someone else' }
     @{ Holds = $ServicePathAloneCaveat; Means = 'the start is that of a service at this path; that its installation is of this very service is not shown' }

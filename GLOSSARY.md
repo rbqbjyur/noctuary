@@ -804,7 +804,9 @@ or ended, is the session's own account's, never that of the account
 that requested it; a use that SRUM counts is that of the account it
 names, where that is a user's, bar some of Windows' own programs (ADR
 0011); a finished installation is that of the account in the header of the
-installer's record, where that is a user's; a process's exit whose start is not
+installer's record, where that is a user's, and a WinRM client's session or
+failed request that of the account its program ran as, by the record's header,
+where that is a user's; a process's exit whose start is not
 recorded is that of the account its record names, whatever that account's part
 there; any other action is that of the account in a field the knowledge base
 gives the acting role on that record, bar an account's lockout whose record names
