@@ -1201,6 +1201,13 @@ searching, not reading, so it takes no time on row heights or colour
   other's time takes none of its windows, and its row says that its boot
   is not established. A row that no active window contains says whether
   its time lies before that log or between the two (added 2026-12-30).
+  Of a row with several times it can be, or of several attempts, each
+  reason is given only where it holds at every one: that no logon record was
+  read from before, or that its boot is not established, which says
+  `no System log reaches it` where one time lies before the log in
+  `Windows.old` and another after it. Else the row says that no active
+  window contains its time, or that the account its program ran as was not
+  active then (added 2027-01-02).
   The logon records written beside a reconnect, a switch back or an
   unlock begin no logon session, and nor does a logon whose logon ID
   recurs from one session to the next, so that no end can be tied to

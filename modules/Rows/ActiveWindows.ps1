@@ -1131,7 +1131,8 @@ function Get-WindowAttribution {
     # -LogonRecordsFrom: the place of the input's first logon or logoff
     # record, -1 for none: a row before it that is in no active window says so.
     # So does one whose boot is not established (Get-BootSpan): no logon
-    # session of that boot has an active window (Get-ActiveWindow).
+    # session of that boot has an active window (Get-ActiveWindow). Of a row
+    # with several places, each is said only where it holds at every one.
     # A row with a value of BAM's goes to the account of its SID, where that was
     # active then, else to nobody: it says whom the program ran as, never who
     # started it, which a task can have done: where one is shown to have, the
@@ -1165,6 +1166,9 @@ function Get-WindowAttribution {
         $noBootInUpgrade['Note'] = 'its boot is not established: it lies between the last record of the System log in Windows.old and the first of the host''s'
         if ($HostClock['LogStart'] -lt 0) { $noBootInUpgrade['Note'] = 'its boot is not established: it lies after the last record of the System log in Windows.old, and no dated record of the host''s own was found' }
         $noBoot['Note'] = 'its boot is not established: it lies before the first record of the System log in Windows.old'
+        # Of a row with a place before that log and one after it.
+        $noBootOnEitherSide = $noBoot.Clone()
+        $noBootOnEitherSide['Note'] = 'its boot is not established: no System log reaches it'
     }
     $placedByRecordTime = [System.Collections.Generic.HashSet[int]]::new()
     $placedByTaskChange = [System.Collections.Generic.Dictionary[int, object]]::new() # a row's position to the change's record
@@ -1318,10 +1322,20 @@ function Get-WindowAttribution {
             $rowAnswer = $answer
         }
         if ($rowAnswer['ActiveWindows'].Count -eq 0) {
-            if ($LogonRecordsFrom -lt 0 -or $places[$k] -lt $LogonRecordsFrom) { $rowAnswer = $noLogonRecord }
-            elseif ((Get-BootSpan -HostClock $HostClock -OrderTicks $places[$k]) -lt 0) {
-                $rowAnswer = $noBoot
-                if ($null -ne $HostClock['Previous'] -and $places[$k] -gt $HostClock['Previous']['LogEnd']) { $rowAnswer = $noBootInUpgrade }
+            $everyPlace = [long[]]@($places[$k])
+            if ($severalPlaces.ContainsKey($positions[$k])) { $everyPlace = $severalPlaces[$positions[$k]] }
+            # In ascending order, so that the first and the last tell where all lie.
+            if ($LogonRecordsFrom -lt 0 -or $everyPlace[-1] -lt $LogonRecordsFrom) { $rowAnswer = $noLogonRecord }
+            else {
+                $inABoot = $false
+                foreach ($place in $everyPlace) { if ((Get-BootSpan -HostClock $HostClock -OrderTicks $place) -ge 0) { $inABoot = $true; break } }
+                if (-not $inABoot) {
+                    $rowAnswer = $noBoot
+                    if ($null -ne $HostClock['Previous'] -and $everyPlace[-1] -gt $HostClock['Previous']['LogEnd']) {
+                        $rowAnswer = $noBootOnEitherSide
+                        if ($everyPlace[0] -gt $HostClock['Previous']['LogEnd']) { $rowAnswer = $noBootInUpgrade }
+                    }
+                }
             }
         }
         if ($rowAnswer['Accounts'].Count -gt 0 -and -not $placedByTaskChange.ContainsKey($positions[$k])) {
