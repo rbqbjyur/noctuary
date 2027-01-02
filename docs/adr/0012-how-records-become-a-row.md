@@ -130,9 +130,16 @@ repeat on most rows and give the analyst nothing to act on.
   read: the time is then the other, in the boot that it names. That holds more
   than ten seconds from either, and not where the boot after the stop has a
   record of an unclean one, since a boot that the log has nothing of can lie
-  between. Before, such a record stood in no boot, hours early, and a person's
-  active window could run on past the disconnect that ended it (added
-  2027-01-01). In the host's own System log a record's number beside
+  between. It holds for an event, a run in a Prefetch file and a value of BAM's,
+  and for SRUM's whole minutes from two minutes after the stop on, as the
+  knowledge base has it; that it does where a time has two places is inferred.
+  Any other time keeps both: a registry key's last write and a file's time can
+  lie anywhere in a stop, which does not show either to be the wrong one, and
+  of the rest it is not known (amended 2027-01-02: it read as if it held for
+  every time). Before, a
+  record of the boot stood in none, hours early, and a person's active window
+  could run on past the disconnect that ended it (added 2027-01-01). In the
+  host's own System log a record's number beside
   that of the record of the change says it whatever the times are, so
   that one stamped a hair past the time the clock went back from is
   still before the change; one of the last three before the change that
