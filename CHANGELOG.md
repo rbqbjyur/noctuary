@@ -68,6 +68,26 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - `<name> was closed in Word`, from Word's Reading Locations.
   - `Editing was enabled for <name>` and `Content, such as macros, was enabled for
     <name>`, from TrustRecords, at the level low. Neither shows that a macro ran.
+- The autostart entries output, `<host>_autostart`: what starts a program at a start of
+  Windows, a logon or a logoff, off the timeline, whatever the date window. From the
+  registry: `Run`, `RunOnce`, `RunOnceEx` and `Policies\Explorer\Run`, their 32-bit
+  copies, Winlogon's `Shell`, `Userinit` and `VMApplet`, Active Setup, a user's `Load`,
+  `Run` and logon script, and Group Policy's scripts; and the files in the Startup
+  folders.
+  - A line gives the name, the command, the place, whose logon starts it, whether it is
+    switched off and since when, and when its key was last written, which can be for
+    another value of the key. Who set an entry is not recorded.
+  - An entry that a clean install of the host's Windows release has, by its place, name
+    and whole command, goes to `<host>_autostart-noise`, and so does a Startup folder's
+    `desktop.ini`. The programs such entries name are not checked.
+  - Of the indicators, those on a command line or a program's path and those on a
+    registry value's data are tested on the other entries of the registry, but not on a
+    user's `Load` and logon script or a policy's scripts. One of medium or higher gives
+    the entry its ATT&CK technique. Case indicators are tested on every
+    entry, and a match keeps an ordinary one out of the noise file.
+  - Services and scheduled tasks are not in it.
+- A file of a Startup folder that the collector's record says it could not collect is
+  named in the Warnings and in `not-read.csv`.
 - The files output, `<host>_files`: the files, folders and addresses that a record
   names with no time of its own and no row names, a line for each item of a user. It is
   a CSV, JSON Lines with `-JsonLines`, and a sheet `Files` of the results workbook with
@@ -414,6 +434,29 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `DisableSearchBoxSuggestions`), SOFTWARE's `NoRecentDocsHistory` too; and for Paint's
   `Recent File List`. No row is made from the policies or from Paint's list: the overview
   counts them as `not made into rows by this build`.
+- RECmd is asked for the registry's keys of USB storage (the devices, disks and volumes
+  below `Enum` with the times of each, `MountedDevices`, `Windows Portable Devices`,
+  `EMDMgmt` and each user's `MountPoints2`) and of autostart entries (`Run`, `RunOnce`,
+  `RunOnceEx` and `Policies\Explorer\Run`, `StartupApproved`, Winlogon's `Shell`,
+  `Userinit` and `VMApplet`, Active Setup's components, a user's `Load`, `Run` and
+  `UserInitMprLogonScript`, and Group Policy's scripts). EvtxECmd is asked for
+  Partition/Diagnostic 1006 and Shell-Core/Operational 9703 to 9708, 62408 and 62409. The
+  files in the Startup folders that are not shortcuts are noted by name and time. No row
+  is made from these events of Shell-Core yet: the overview counts them as
+  `not made into rows by this build`.
+- USB disks connected and removed are on the timeline, from Partition/Diagnostic 1006
+  and the times the registry keeps of each device: a row where a disk was connected, one
+  where it was removed, each with the other's time and how long it was there. The first
+  connection on record says so. A disk that was in when Windows started, its connection
+  not recorded, is a row of its own kind, and so is a removal alone. Details have the
+  model, manufacturer, device ID, size, serial number (or that Windows made the ID, which
+  then goes with the port), volume name and serial number, last drive letter known, and
+  the users signed in while the disk was there. Each row is put down to who was active at
+  the console at its own time, never to a Remote Desktop user, else `not determined`. It
+  is informational on a workstation, low on a server and medium on a domain controller.
+  A row that the registry alone gives says that it keeps the first and the last
+  connection and the last removal, and none between. The overview names a USB disk that
+  has no time on record.
 - The hive of a packaged program (`SystemAppData\Helium\User.dat` in its folder of a
   profile or, by the user's SID, of ProgramData) is read with its transaction logs, for
   the dialogs' keys, Paint's list and Office's `File MRU` and `Place MRU`. The overview

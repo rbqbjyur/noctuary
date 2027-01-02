@@ -50,6 +50,16 @@ $TwoRowPhrases = @(
                   Texts = @{ '{} was used in the period to this time' = '{} was in use by this time, last recorded <time><length>' } }
        last  = @{ Length = ' (over {})'; AtMost = $false; End = ''
                   Texts = @{ '{} was used in the period to this time' = '{} was last recorded in use, first recorded <time><length>' } } }
+    @{ Action = 'USB disk connected'
+       first = @{ Length = ' ({})'; AtMost = $false; End = ', until <time><length>'; Texts = @{} }
+       last  = @{ Length = ' ({})'; AtMost = $false; End = ', connected since <time><length>'
+                  Texts = @{ 'USB disk {} connected' = 'USB disk {} removed'; ', first time on record' = '' } }
+       end   = @{ Length = ''; AtMost = $false; End = ', connection not recorded'; Texts = @{ 'USB disk {} connected' = 'USB disk {} removed' } } }
+    # Since when is not known, so no length is told.
+    @{ Action = 'USB disk there at a start of Windows'
+       first = @{ Length = ''; AtMost = $false; End = ', until <time>'; Texts = @{} }
+       last  = @{ Length = ''; AtMost = $false; End = ', already connected when Windows started at <time>'
+                  Texts = @{ 'USB disk {} was already connected when Windows started' = 'USB disk {} removed'; ', first time on record' = '' } } }
 )
 
 # Stage 2: 2-descriptors

@@ -146,6 +146,10 @@ $ActionPeriods = @(
     @{ Action = 'program used in a period'; EndKinds = @(); EndLabel = ''; TwoRows = $true }
     @{ Action = 'network logon'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
     @{ Action = 'process created'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
+    @{ Action = 'USB disk connected'; EndLabel = 'Removed'; TwoRows = $true
+       EndKinds = @('Partition 1006 where a USB disk was removed', 'USB disk last removed, by the registry') }
+    @{ Action = 'USB disk there at a start of Windows'; EndLabel = 'Removed'; TwoRows = $true
+       EndKinds = @('Partition 1006 where a USB disk there at a start of Windows was removed', 'USB disk last removed that was there at a start of Windows, by the registry') }
 )
 
 # What a row says that reaches past a bound of the date window (Get-PeriodCaveat).

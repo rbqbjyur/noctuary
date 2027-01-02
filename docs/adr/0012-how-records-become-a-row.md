@@ -733,7 +733,8 @@ repeat on most rows and give the analyst nothing to act on.
   recorded once has one row too, and is not counted as without an end. It stays
   one action: both rows have its account, criticality, indicator matches, caveats, records and Details, the
   noise rules take or leave both, and every count takes it once. Only their
-  times and Descriptors differ: each Descriptor says which end the row stands
+  times and Descriptors differ, and of a USB disk who it is put down to, since
+  another person can take it out (added 2027-01-02): each Descriptor says which end the row stands
   at, gives the time of the other, and how long the action went on, left out
   where that cannot be told. It is the time that passed: the changes to the
   host's clock are taken out, all but one forward from the hardware clock, as at a
@@ -1054,6 +1055,29 @@ repeat on most rows and give the analyst nothing to act on.
     to is in Details as the key's name, never as who did it.
 - **An opening and the start of its program** (added 2026-12-31). One row
   only where the records tie them.
+- **A USB disk connected and removed** (added 2027-01-02). One action, from the
+  disk's coming to its going, with two rows. What ties its records is the disk's
+  device and their order, which the analyser settles as it reads them.
+  - The log says that a disk is there again whenever something of it changes. That is
+    a new connection only after a removal, or after a start of Windows that the disk
+    did not come with. What it says up to 30 s after a start is that the disk was in
+    already. A disk first met so has an action of another kind, whose connection is
+    not recorded; a start with a disk still in makes no row.
+  - A removal is the record of the disk gone, or of its safe removal, after which the
+    disk can stay in the port. A card taken out of its reader is none.
+  - The registry's times join a record of the log where they lie as near to it as the
+    knowledge base gives for each key. One with no such record is an action of its
+    own, with a caveat that any between are not recorded.
+  - `first time on record` stands only where a record of the first installation is on
+    the first connection, and no installation before, in `Windows.old`, had the disk.
+    Either will do: the registry's first installed time, or a driver record up to 60 s
+    after the disk came. It is never said to be the first time ever. The driver
+    records of that installation are on the row.
+  - Windows names nothing of the USB device in the key of a disk on USB Attached
+    SCSI. The disk's ID in a 1006 ties the two, else the container ID both have: our
+    own finding, not reviewed by the knowledge base, which gives way to its decision.
+  - A USB storage device for which Windows recorded no disk makes no row, and the
+    overview names it with its times.
 
 ### Consequences
 

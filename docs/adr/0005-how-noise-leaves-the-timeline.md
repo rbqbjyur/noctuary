@@ -363,6 +363,19 @@ reach.
     where to look for one. Each row there says so. Until signs are read on
     what a shortcut points to, a case indicator alone keeps one on the
     timeline, as the run log says.
+  - Autostart entries have a noise file of their own (ADR 0011). An entry is ordinary
+    where a clean install of the host's release has one equal to it: its place, its name
+    and its whole command, in any letter case, a user's folder and a version number in
+    the command apart (the knowledge base, inferred). Equal by name alone is not enough.
+    Where the release is not known or its clean install was not read, an entry that any
+    release has is ordinary; a user's own only on a host known to be a Windows client,
+    since none was read on a server. An installed program's entries are never ordinary.
+    Whether the program that an ordinary entry names was replaced is not checked, which
+    the overview says once. An entry with a case indicator is not in the noise file;
+    other indicators are not tested on an ordinary one. Of a Startup folder's files
+    `desktop.ini` goes there too: every folder read has one, hidden and a system file,
+    which most likely starts nothing. Its attributes are not read, so a changed one
+    cannot be told (added 2027-01-02).
 
 ### Consequences
 

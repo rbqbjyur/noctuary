@@ -188,8 +188,8 @@ function Get-IndicatorOrigin {
 
 function Get-MatchLine {
     # Indicator matches: a line a title on the timeline's rows, by level, then
-    # fewest rows first, so that many rows of one never hide a rare other. The
-    # one place that names a matched rule's author (ADR 0008). It counts the
+    # fewest rows first, so that many rows of one never hide a rare other. It
+    # names a matched rule's author (ADR 0008), as Get-AutostartLine does. It counts the
     # attempts that meet it, where a row stands for several, says on how many
     # rows where those are fewer, and gives those attempts' times. Last, all
     # that a sign is of where the Descriptor has only its title for it
@@ -295,13 +295,13 @@ function Get-RatedActionLine {
 
 function Get-CaseIndicatorLine {
     # Case indicators: a line a value of -IndicatorPath's file that a row or a
-    # line of the programs or files output matched, in the file's order, then one
+    # line of the programs, files or autostart entries output matched, in the file's order, then one
     # with the number of the rest: the file can hold any number. A line counts the
-    # attempts a value is on, as Get-MatchLine does, and the lines of the two
+    # attempts a value is on, as Get-MatchLine does, and the lines of the three
     # outputs, and says how many those are. -CaseIndicatorRows,
-    # -CaseIndicatorAttempts, -CaseIndicatorLines, -CaseIndicatorFileLines: $Run's.
+    # -CaseIndicatorAttempts, -CaseIndicatorLines, -CaseIndicatorFileLines, -CaseIndicatorEntryLines: $Run's.
     # Read by their enumerator: a value can be a word such as Count or Keys.
-    param($CaseIndicatorRows, $CaseIndicatorAttempts, $CaseIndicatorLines = $null, $CaseIndicatorFileLines = $null)
+    param($CaseIndicatorRows, $CaseIndicatorAttempts, $CaseIndicatorLines = $null, $CaseIndicatorFileLines = $null, $CaseIndicatorEntryLines = $null)
     $lines = [System.Collections.Generic.List[object]]::new()
     if ($null -eq $CaseIndicatorRows) {
         $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'none' -Value 'no case indicator file was given (-IndicatorPath)'))
@@ -313,16 +313,19 @@ function Get-CaseIndicatorLine {
         if ($null -ne $CaseIndicatorLines) { $inPrograms = $CaseIndicatorLines[[string]$pair.Key] }
         $inFiles = 0
         if ($null -ne $CaseIndicatorFileLines) { $inFiles = $CaseIndicatorFileLines[[string]$pair.Key] }
-        if ($pair.Value + $inPrograms + $inFiles -eq 0) { $notMatched++; continue }
+        $inEntries = 0
+        if ($null -ne $CaseIndicatorEntryLines) { $inEntries = $CaseIndicatorEntryLines[[string]$pair.Key] }
+        if ($pair.Value + $inPrograms + $inFiles + $inEntries -eq 0) { $notMatched++; continue }
         $counted = $CaseIndicatorAttempts[[string]$pair.Key]
         $value = ('matched; ' + (Format-AttemptCount -Counted $counted -Rows $pair.Value)).TrimEnd([char[]]'; ')
         if ($inPrograms -gt 0) { $value += '; of them in the programs output: ' + (Format-Count $inPrograms) }
         if ($inFiles -gt 0) { $value += '; of them in the files output: ' + (Format-Count $inFiles) }
-        $counted += $inPrograms + $inFiles
+        if ($inEntries -gt 0) { $value += '; of them in the autostart entries output: ' + (Format-Count $inEntries) }
+        $counted += $inPrograms + $inFiles + $inEntries
         $lines.Add((New-OverviewLine -Section 'Case indicators' -Item $pair.Key -Value $value -Count $counted -RestsOn 'case-indicators.txt'))
     }
     if ($notMatched -gt 0) {
-        $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'not matched' -Value 'values of the file that no row and no line of the programs or files output matched' -Count $notMatched -RestsOn 'case-indicators.txt'))
+        $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'not matched' -Value 'values of the file that no row and no line of the programs, files or autostart entries output matched' -Count $notMatched -RestsOn 'case-indicators.txt'))
     }
     if ($lines.Count -eq 0) {
         $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'none' -Value 'the case indicator file holds no value' -Count 0 -RestsOn 'case-indicators.txt'))
@@ -1608,14 +1611,17 @@ function Invoke-OverviewOutput {
             New-RunOutputFile -Run $Run -HostName $hostName -Output 'overview' -Form $form -Noise $false -Columns $OverviewColumns
         })
 
+    # A kind whose records are counted as not made into rows is neither among those
+    # a run reads for its rows nor one of which none was read.
+    $kindsOfRows = @($RecordKinds | Where-Object { $KindsWithNoRow -cnotcontains $_['Name'] })
     $searched = @{
         IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; FilesPassedOver = $Run.FilesPassedOver
         CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Manifest']) + @($Run.CollectorRecords['ArtifactUploads']) + @($Run.CollectorRecords['ArtifactMatches']) + @($Run.CollectorRecords['KapeLogs']); Rules = $FilesToReadRules
         CollectorOutcomes = (Get-CollectorOutcome -UncollectedFiles $Run.UncollectedFiles)
         EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes
-        KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc
+        KindsWithRecord = $kindsWithRecord; KindsRead = $kindsOfRows.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc
         CaseIndicators = $Run.CaseIndicatorRows; LogSpans = (Get-EventLogSpan -EventLogOutputs $Run.EventLogOutputs -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows)
-        KindsWithNone = (Get-KindWithNone -RecordKinds $RecordKinds -RecordKindTests $RecordKindTests -RecordsByKind $Run.RecordsByKind `
+        KindsWithNone = (Get-KindWithNone -RecordKinds $kindsOfRows -RecordKindTests $RecordKindTests -RecordsByKind $Run.RecordsByKind `
                 -IndicatorTests $IndicatorTests -Least $MainKindIndicators -OtherRecordKinds $OtherRecordKinds)
         HostRelease = $null; KindsNotRead = $Run.KindsNotRead; RowsPastBounds = 0
     }
@@ -1646,12 +1652,13 @@ function Invoke-OverviewOutput {
             -RuleSets (Group-TableRow -Rows $RuleSets -Field 'Set')
         'Actions rated high'    = Get-RatedActionLine -Rows $Run.Rows -KindsByName $kindsByName
         'Case indicators'       = Get-CaseIndicatorLine -CaseIndicatorRows $Run.CaseIndicatorRows -CaseIndicatorAttempts $Run.CaseIndicatorAttempts `
-            -CaseIndicatorLines $Run.CaseIndicatorLines -CaseIndicatorFileLines $Run.CaseIndicatorFileLines
+            -CaseIndicatorLines $Run.CaseIndicatorLines -CaseIndicatorFileLines $Run.CaseIndicatorFileLines -CaseIndicatorEntryLines $Run.CaseIndicatorEntryLines
         'Other hosts'           = Get-OtherHostLine @hostTables -Shown $OtherHostLinesShown
         'Host'                  = Get-HostLine -HostFacts $Run.HostFacts -HostClock $Run.HostClock -RoleTests (Group-TableRow -Rows $HostRoleTests -Field 'Statement')
         'Accounts'              = Get-AccountsLine @accountsTables -LogonDayLines @(Get-LogonDayLine -LogonDays $Run.LogonDays -KnownUtc $knownUtc -Shown $LogonAccountsShown)
         'Programs'              = Get-ProgramsLine -Lines $Run.ProgramLines -Rows $Run.Rows -HasDateWindow ($null -ne $Run.DateWindow)
         'Files'                 = Get-FilesLine -Lines $Run.UntimedFiles -HasDateWindow ($null -ne $Run.DateWindow)
+        'Autostart entries'     = Get-AutostartLine -Run $Run -HasDateWindow ($null -ne $Run.DateWindow)
         'Searched'              = Get-SearchedLine @searched -EachLog $false
         'Indicators not tested' = Get-UntestedLine @untestedTables
         'Noise rules'           = Get-NoiseLine -NoiseRules $hostRules -NoiseCounts $Run.NoiseCounts -Folded $true -NotCovered $notCovered
@@ -1667,6 +1674,7 @@ function Invoke-OverviewOutput {
     }
 
     foreach ($line in (Get-ClearedSignLine -ClearedSigns $Run.ClearedSigns -Indicators $indicatorsByKey)) { $sections['Indicator matches'].Add($line) }
+    foreach ($disk in $Run.UsbDisksWithNoRow) { $sections['Host'].Add((New-OverviewLine -Section 'Host' -Item $disk['Item'] -Value $disk['Value'])) }
 
     # The further sheets the overview itself needs in its workbook, each named
     # in a line more of it.
@@ -1776,5 +1784,83 @@ function Get-FilesLine {
     $found.Add((New-OverviewLine -Section 'Files' -Item 'files, folders and addresses with no time' -Value $shown -Count $written.Count))
     $matched = @($written | Where-Object { $_['Matches'].Count -gt 0 }).Count
     if ($matched -gt 0) { $found.Add((New-OverviewLine -Section 'Files' -Item 'of them with a case indicator' -Value '1 critical' -Count $matched -RestsOn 'case-indicators.txt')) }
+    return ,$found
+}
+
+function Get-MissingStartupFolder {
+    # Whose Startup folder no file of the input is of, in a collection: 'all users'
+    # and the folder names of the users whose own hive is read, string[]. Windows
+    # puts a desktop.ini in each, so a folder with none was not collected, or was
+    # changed. Pure.
+    param($Entries, [object[]]$Files)
+    $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($entry in $Entries) {
+        if ($entry['Place']['Hive'] -cne 'folder' -or $entry['File']['Installation'] -ceq 'previous') { continue }
+        $name = 'all users'
+        if ($null -ne $entry['User']) { $name = $entry['User']['Folder'] }
+        $null = $seen.Add($name)
+    }
+    $expected = @('all users') + @(foreach ($file in $Files) { if ([string]$file['HostPath'] -match '\A[A-Za-z]:\\Users\\(?<name>[^\\]+)\\NTUSER\.DAT\z' -and $Matches['name'] -ne 'Default') { $Matches['name'] } })
+    foreach ($name in $expected) { if (-not $seen.Contains($name)) { $name } }
+}
+
+function Get-AutostartLine {
+    # The overview's section Autostart entries: how many the output and its noise
+    # file hold, those with a match, each indicator by itself, and those switched
+    # off, and what neither tells, once. -HasDateWindow: whether the run has one, which does not limit them. Pure.
+    param([hashtable]$Run, [bool]$HasDateWindow = $false)
+    $found = [System.Collections.Generic.List[object]]::new()
+    $section = @{ Section = 'Autostart entries' }
+    $entries = @($Run.AutostartEntries)
+    $kept = @($entries | Where-Object { $_['DroppedBy'] -ceq '' })
+    $shown = 'in the autostart entries output: who set one is not recorded'
+    if ($HasDateWindow) { $shown += '; not limited by the date window' }
+    if ($Run.AutostartCounts['Read'] -eq 0) { $shown += '; no registry value of one was read' }
+    $found.Add((New-OverviewLine @section -Item 'autostart entries that a clean install of Windows does not have' -Value $shown -Count $kept.Count))
+    $matched = Get-ProgramMatchCount -Lines $kept
+    if ($matched['OfCase'] -gt 0) { $found.Add((New-OverviewLine @section -Item 'of them with a case indicator' -Value '1 critical' -Count $matched['OfCase'] -RestsOn 'case-indicators.txt')) }
+    # A line a title, as Get-MatchLine's, which names the rule's author (ADR 0008).
+    $titles = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($entry in $kept) {
+        foreach ($match in $entry['Matches']) {
+            if ($match['Indicator'] -ceq '') { continue }
+            $key = $match['Criticality'] + "`n" + $match['Name']
+            if (-not $titles.ContainsKey($key)) { $titles[$key] = @{ Match = $match; Count = 0; Keys = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal) } }
+            $titles[$key]['Count']++
+            $null = $titles[$key]['Keys'].Add($match['Indicator'])
+        }
+    }
+    $tables = @{ Indicators = (Group-TableRow -Rows $Indicators -Field 'Indicator'); DetectionRules = (Group-TableRow -Rows $DetectionRules -Field 'Rule'); RuleSets = (Group-TableRow -Rows $RuleSets -Field 'Set') }
+    foreach ($title in $titles.Values) {
+        $found.Add((New-OverviewLine @section -Item ('of them matching ' + $title['Match']['Name']) -Value $title['Match']['Criticality'] -Count $title['Count'] `
+                    -RestsOn (Get-IndicatorOrigin -Keys $title['Keys'] @tables)))
+    }
+    $tagged = @($kept | Where-Object { (Get-AutostartTechnique -Entry $_) -cne '' }).Count
+    if ($tagged -gt 0) { $found.Add((New-OverviewLine @section -Item 'of them with a technique' -Value 'what the entry is if the program it starts is hostile' -Count $tagged -RestsOn 'knowledge base')) }
+    $off = @($kept | Where-Object { $_['SwitchedOff'] -cne '' }).Count
+    if ($off -gt 0) { $found.Add((New-OverviewLine @section -Item 'of them switched off' -Value 'as of the collection' -Count $off)) }
+    foreach ($name in @(foreach ($place in $AutostartPlaces) { $place['SignsLeftOut'] }) | Select-Object -Unique) {
+        $unread = @($kept | Where-Object { $_['Place']['SignsLeftOut'] -ccontains $name }).Count
+        if ($unread -eq 0) { continue }
+        $title = @($Indicators | Where-Object { $_['Indicator'] -ceq $name })[0]['Title']
+        $found.Add((New-OverviewLine @section -Item ('the indicator ' + $title) -Value 'not read on an entry of RunOnce or RunOnceEx: set-ups start their own next step from a Temp folder there' -Count $unread -RestsOn 'knowledge base'))
+    }
+    $ordinary = @($entries | Where-Object { $_['DroppedBy'] -ceq $OrdinaryEntryRule }).Count
+    $found.Add((New-OverviewLine @section -Item 'autostart entries as on a clean install of Windows' -Value 'in its noise file, by place, name and command: the programs they name were not checked' -Count $ordinary -RestsOn 'knowledge base'))
+    $inis = @($entries | Where-Object { $_['DroppedBy'] -ceq $DesktopIniRule }).Count
+    if ($inis -gt 0) {
+        $found.Add((New-OverviewLine @section -Item 'desktop.ini in a Startup folder' -Count $inis -RestsOn 'knowledge base' `
+                    -Value 'in its noise file: Windows puts one in each, which most likely starts nothing; its attributes, which tell a changed one, were not read'))
+    }
+    $found.Add((New-OverviewLine @section -Item 'services and scheduled tasks' -Value 'not in the autostart entries output'))
+    if ($null -eq $Run.Intake -or -not $Run.Intake['Recognised']) {
+        $found.Add((New-OverviewLine @section -Item 'files of Startup folders' -Value 'not told among loose files, whose place on the host is not known'))
+        return ,$found
+    }
+    $missing = @(Get-MissingStartupFolder -Entries $entries -Files $Run.FilesToRead)
+    if ($missing.Count -gt 0) {
+        $found.Add((New-OverviewLine @section -Item 'Startup folders with no file in the input' -Count $missing.Count `
+                    -Value ('not even the desktop.ini that Windows puts there, so not known to be empty: ' + ($missing -join ', '))))
+    }
     return ,$found
 }

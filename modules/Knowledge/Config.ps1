@@ -713,6 +713,11 @@ $WindowsVolumeUse = @{
 # of one act (JoinRulesOfActs.ps1). Each HandHeld part file adds its own kinds.
 $ActRecordKinds = @()
 
+# The kinds of event record that are read and make no row in this build: their
+# records are counted as such and not kept (Invoke-RecordKind). A kind goes from
+# here once its records are made into rows.
+$KindsWithNoRow = @()
+
 # The rows of the knowledge tables that no table script makes, written by hand
 # in those tables' forms, by table: those of SRUM, the Run box (RunMRU) and
 # Amcache; a join rule, which says why itself; the tie of a logoff to its
@@ -1422,8 +1427,8 @@ $HostRoleWords = @('workstation', 'member server', 'standalone server', 'domain 
 
 # The values of a record's header that Invoke-RecordKind keeps with its fields,
 # as Header/<Value>, beside the process ID and the user ID it keeps of every
-# record: for each kind of record those its indicators test. Value: EvtxECmd's
-# name for it.
+# record: for each kind of record those that something reads, in RestsOn. Value:
+# EvtxECmd's name for it.
 $HeaderFields = @(
     @{ RecordKind = 'PowerShell 4104'; Value = 'Level'; Grade = 'none'; RestsOn = 'an indicator tests it' }
     @{ RecordKind = 'Security 4648'; Value = 'Computer'; Grade = 'none'; RestsOn = 'an indicator tests it' }

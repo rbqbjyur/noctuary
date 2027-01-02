@@ -22,9 +22,9 @@ $InformationPreference = 'SilentlyContinue'
 foreach ($used in 'Common', 'Knowledge', 'Collection', 'Tools', 'Host', 'Rows', 'Signs') {
     Import-Module -Name ([WildcardPattern]::Escape((Join-Path (Split-Path -Parent $PSScriptRoot) "$used/$used.psm1"))) -DisableNameChecking
 }
-foreach ($part in 'Accounts', 'Config', 'Descriptors', 'FilesOutput', 'LongValues', 'Ods', 'Outputs', 'Overview', 'RunRecord') { . (Join-Path $PSScriptRoot "$part.ps1") }
+foreach ($part in 'Accounts', 'AutostartOutput', 'Config', 'Descriptors', 'FilesOutput', 'LongValues', 'Ods', 'Outputs', 'Overview', 'RunRecord') { . (Join-Path $PSScriptRoot "$part.ps1") }
 
 Export-ModuleMember -Function @(
-    'Invoke-AccountsOutput', 'Invoke-FilesOutput', 'Invoke-OverviewOutput', 'Invoke-ProgramsOutput', 'Invoke-RowCount', 'Invoke-TimelineOutput'
+    'Invoke-AccountsOutput', 'Invoke-AutostartOutput', 'Invoke-FilesOutput', 'Invoke-OverviewOutput', 'Invoke-ProgramsOutput', 'Invoke-RowCount', 'Invoke-TimelineOutput'
     'Invoke-UntimedFile', 'Invoke-ValueFileCheck', 'Invoke-WorkbookOutput', 'Write-RunRecord'
 )

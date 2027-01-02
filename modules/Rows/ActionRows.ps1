@@ -147,7 +147,9 @@ function Get-RecordCount {
             }
         }
         if (-not $held) {
-            $notInRows['not held to show an action on this release']++
+            $reason = 'not held to show an action on this release'
+            if ($record['Kinds'][0] -ceq 'Partition 1006') { $reason = 'of the log of disks, of no USB disk connected or removed' }
+            $notInRows[$reason]++
         } elseif ($apart.Contains($record['Id'])) {
             $notInRows['left apart from another record, with no row of its own']++
         } elseif ($addsOnly -and $tieHeld) {

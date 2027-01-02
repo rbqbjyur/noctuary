@@ -406,7 +406,12 @@ searching, not reading, so it takes no time on row heights or colour
   that Windows' setup asks for (OOBE) is a person's first session and is
   none of these. An account with a network logon and such a logon, and no
   other, has neither caveat, since neither would be true of it (added
-  2026-12-31). Of a
+  2026-12-31). A USB disk is connected and removed by hand, so its rows are
+  put down to the accounts alone that had an active window of a logon at the
+  console, each row at its own time; with none the row is
+  `not determined (...)`. A user's key of the disk's volume names nobody: it
+  shows who was signed in while the disk was there, which is in Details (added
+  2027-01-02). Of a
   row that holds a value of BAM's it is the account of that value's SID
   alone, with its own active windows; where that account was not active
   then, the row is `not determined (...)`. It is never
@@ -905,9 +910,10 @@ searching, not reading, so it takes no time on row heights or colour
   or cannot be read is graded: ADR 0003.
 - **What a run writes.** The timeline, the noise file, the accounts
   output, the accounts noise file, the programs output (added 2026-12-27),
-  the files output (added 2026-12-31) and the overview, each in up to three
-  formats. The two noise files have one more column than the timeline
-  and the accounts output, `Noise rule`, just before `Source` (added
+  the files output (added 2026-12-31), the autostart entries output and its
+  noise file (added 2027-01-02) and the overview, each in up to three
+  formats. A noise file has one more column than the output it is of,
+  `Noise rule`, just before `Source` (added
   2026-12-21: it had no name and no place). A run with no rows writes
   each output with rows as its header alone (an empty file in JSON
   Lines), and the console and the overview say there were none:
@@ -938,7 +944,12 @@ searching, not reading, so it takes no time on row heights or colour
     gives each entry's place (added 2026-12-27); in the files output every
     column but `File or address`, `Criticality` and `Latest time (UTC)` is an
     array, and `Records` gives each record's place, a line of the tool output
-    that holds several of them once (added 2026-12-31). An entry of Details has
+    that holds several of them once (added 2026-12-31); in the autostart
+    entries output and its noise file `Indicator match`, `Techniques`, `Host`,
+    `Account`, `Caveats` and `Source` are arrays, and `Records` gives each
+    registry value's or shortcut's place, none for another file of a Startup
+    folder, which no tool reads, or a shortcut LECmd gave nothing of (added
+    2027-01-02). An entry of Details has
     `label`, `value`, `record` (the kind of record, empty for one of the
     row's other times) and `field` (empty for what the analyser counted
     itself, and for the time of a process's exit taken from
@@ -969,16 +980,17 @@ searching, not reading, so it takes no time on row heights or colour
     errors has `Errors in the engine`, with `count`, `blocked`, how many of them
     are scripts that an antivirus blocked, `first` and `last` (added 2026-12-31).
   - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline,
-    Accounts, Programs (added 2026-12-27) and Files (added 2026-12-31);
-    `<host>_noise.ods`, sheets
-    Noise and Accounts noise.
+    Accounts, Programs (added 2026-12-27), Files (added 2026-12-31) and
+    Autostart entries (added 2027-01-02); `<host>_noise.ods`, sheets Noise,
+    Accounts noise and Autostart noise (added 2027-01-02).
     Each line of Details is its own paragraph, and a tab written as
     four spaces, and U+FFFE and U+FFFF, which no XML file can hold, are
     each U+FFFD (added 2026-12-23) (amended 2026-12-12 from here):
     - Cells: `Time (UTC)`, the accounts output's Start and End and, where
       it holds one time, the programs output's `File modified (UTC)`
       (added 2026-12-28) and the files output's `Latest time (UTC)`
-      (added 2026-12-31) are date-time cells, written cut to five fraction digits with no
+      (added 2026-12-31), and the autostart entries outputs' `Key last written
+      (UTC)` and `File created (UTC)` (added 2027-01-02), are date-time cells, written cut to five fraction digits with no
       zone, shown as `YYYY-MM-DD"T"HH:MM:SS.00000"Z"`; a "not
       determined" token or a time of unknown zone in those columns
       stays text. The overview's Count is a number. Every other cell
@@ -1016,7 +1028,8 @@ searching, not reading, so it takes no time on row heights or colour
 - **Names.** The run folder is `noctuary_<yyyyMMddTHHmmss>Z` in the
   output parent. The outputs are `<host>_timeline`, `<host>_noise`,
   `<host>_accounts`, `<host>_accounts-noise`, `<host>_programs` (added
-  2026-12-27), `<host>_files` (added 2026-12-31) and `<host>_overview`, the
+  2026-12-27), `<host>_files` (added 2026-12-31), `<host>_autostart` and
+  `<host>_autostart-noise` (added 2027-01-02) and `<host>_overview`, the
   host as the host facts give it, characters other than letters,
   decimal digits (of any script) and `-` written `_`; where the host
   was not determined, no host part and no `_` before the name
@@ -1261,7 +1274,8 @@ searching, not reading, so it takes no time on row heights or colour
   accounts output and the accounts noise file, matching
   its header as written, its captions the column names; the overview and
   the programs output (added 2026-12-28), as the files output (added
-  2026-12-31), open as a generic CSV. It types `Time (UTC)` and the accounts
+  2026-12-31) and the two of autostart entries (added 2027-01-02), open as a
+  generic CSV. It types `Time (UTC)` and the accounts
   output's `Start` and `End`, loads a "not determined" token as an empty
   cell and keeps `Time (host local)` as text, since a typed time with an
   offset is shown in the viewer's zone. Its default layout hides no
@@ -1289,7 +1303,8 @@ searching, not reading, so it takes no time on row heights or colour
     outputs have none. A CSV opened without the plugin has no colour,
     and the analyser ships no global rules.
   - In ODS the Timeline sheet and the Criticality cells of the Programs
-    sheet (added 2026-12-28) and the Files sheet (added 2026-12-31) carry the same colours as
+    sheet (added 2026-12-28), the Files sheet (added 2026-12-31) and the
+    Autostart entries sheet (added 2027-01-02) carry the same colours as
     standard ODF conditional styles, which Calc applies; the Overview and
     Accounts sheets and the noise workbook have none (amended
     2026-12-12; 2026-12-23: fixed cell fills were to stand in where Calc did
@@ -1335,6 +1350,42 @@ searching, not reading, so it takes no time on row heights or colour
     is not shown.
   - The run log gives the records handed on, those on a line and those of an item
     that a row names; where they do not add up, Processing fails.
+- **The autostart entries output** (added 2027-01-02). Off the timeline: what
+  starts a program at a start of Windows, a logon or a logoff, by the registry's
+  values and the files in the Startup folders. One entry is one line. Its columns:
+  Name, Command (as the hive holds it; a shortcut's target and arguments; another
+  file's path), Criticality, Indicator match, Techniques, Host, Account, Place, Starts
+  at, Switched off, Key last written (UTC), File created (UTC), Caveats and Source.
+  The noise file has Noise rule too. What the places mean is the knowledge base's,
+  inferred in the main. Those with a match stand first, by level, then by place,
+  account and name. The date window does not limit the output. Services and scheduled
+  tasks are not in it, which the overview says once.
+  - Account is the user whose hive or folder holds the entry, `Default profile` for
+    what each new user's profile takes over, and `not determined (the machine's, for
+    no one user)` for the rest. It is not who set the entry, which the registry does
+    not record; the overview says so once.
+  - The time is the key's last write, and the column says that it is the key's: it
+    can be for another of the key's values. The machine's Winlogon key is written at
+    each start of Windows, so a caveat there says that it dates no change.
+  - Switched off is what StartupApproved holds for the entry, in the list and the hive
+    that belong to its place: `since <time>`, or `most likely` where the value's first
+    byte or the kind of entry was not seen so in a test. It is never said who did it.
+  - An entry that its key no longer has, deleted or there only before the logs, takes
+    none of the values beside it: a caveat says that whether it was switched off, a
+    script's parameters, or Active Setup's IsInstalled then are not known.
+  - Each shortcut chosen from a Startup folder has a line, also where LECmd gave nothing
+    of it (of 0 bytes, or refused): its Command then says so.
+  - An entry of `Windows.old` and one of the Default profile start nothing here, which
+    Starts at says. A value that is there only before a hive's logs are applied, or
+    that RECmd recovered, is a line with a caveat. Left out are the copies in
+    `RegBack`, the hives of service accounts and the system's own profile, and a value
+    with no command.
+  - Which entries go to the noise file: ADR 0005; the indicators and techniques: ADR
+    0008.
+  - The overview names the users whose Startup folder no file of the collection is
+    from: Windows puts a `desktop.ini` there, so such a folder is not known to be empty.
+  - The run log gives the values and files read and what became of each; where they do
+    not add up, Processing fails.
 
 ### Consequences
 
