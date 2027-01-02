@@ -34,7 +34,7 @@ function Get-RowPeriod {
     # connection, of the network logon or of the process, which a record taken in
     # brings. Use: ''
     # where a record shows the start and another the end, or the first and the
-    # last of several refused logons; 'ended by' where End is only a time by which
+    # last of several refused logons or of several actions alike; 'ended by' where End is only a time by which
     # a network logon or a connection had ended; of a program's use in SRUM 'from'
     # where the record gives its start, 'after' where Start is only a time it came
     # after; 'from' too of a PowerShell engine with errors, which ran until the
@@ -43,16 +43,16 @@ function Get-RowPeriod {
     # gives a period, ''. Ended: of a period that a record of the row, or one
     # taken in, ends, that time as the record gives it, which End is not where the
     # clock was set back in between: @{ Time; KnownUtc; Label; Record }; of several
-    # refused logons the last one's, and of a use that SRUM recorded more than once
+    # the last one's, and of a use that SRUM recorded more than once
     # its last writing, with IsPeriodEnd, since that time is not its record's own.
     # Recorded, of a record that gives a period: Get-RecordPeriod's.
     # -EndKindsOf: Get-EndKind's. Pure.
     param($Row, [hashtable]$EndKindsOf, $UtcFields)
-    $attempts = $Row['Attempts']
-    if ($null -ne $attempts) {
-        $lastRow = $attempts['Rows'][$attempts['Rows'].Count - 1]
-        return @{ Start = $Row['Time']; End = $attempts['Last']['Time']; KnownUtc = ($Row['TimeKnownUtc'] -and $attempts['Last']['KnownUtc']); Use = ''
-            Ended = @{ Time = $attempts['Last']['Time']; KnownUtc = $attempts['Last']['KnownUtc']; Label = $lastRow['TimeLabel']; Record = $lastRow['Records'][0] } }
+    $several = $CompiledHelperTypes['AttemptRunRow']::RunOf($Row)
+    if ($null -ne $several) {
+        $lastRow = $several['Rows'][$several['Rows'].Count - 1]
+        return @{ Start = $Row['Time']; End = $several['Last']['Time']; KnownUtc = ($Row['TimeKnownUtc'] -and $several['Last']['KnownUtc']); Use = ''
+            Ended = @{ Time = $several['Last']['Time']; KnownUtc = $several['Last']['KnownUtc']; Label = $lastRow['TimeLabel']; Record = $lastRow['Records'][0] } }
     }
     $errors = $Row['EngineErrors']
     if ($null -ne $errors) {
@@ -128,7 +128,7 @@ function Get-PeriodCaveat {
 
 function Select-RowInWindow {
     # The rows against the date window: @{ Rows; Outside; ForPeriod; PastBounds;
-    # Waiting }, Rows those kept and Outside those taken out, each a List in their
+    # Waiting; WaitingRepeats }, Rows those kept and Outside those taken out, each a List in their
     # order. A row is kept where its own time is in the window or any part of its
     # period is; one whose time cannot be read is kept, not placed. No other time
     # of its records counts. ForPeriod: how many are kept for their period alone;
@@ -138,14 +138,17 @@ function Select-RowInWindow {
     # Refused logons are one action only once they are folded, so they are asked
     # twice: before, a row whose first record is of -NotYetFolded's kinds is kept
     # though it is outside, and counted in Waiting; after, only the rows of the
-    # kind -OnlyOf are looked at, and every other is kept as it is.
+    # kind -OnlyOf are looked at, and every other is kept as it is. So are the
+    # rows of -RepeatFolders (Get-RepeatFolder's), which wait in WaitingRepeats for
+    # Invoke-RepeatFold.
     param($Rows, [hashtable]$EndKindsOf, $UtcFields, [hashtable]$DateWindow, [long[]]$Counts, [System.Threading.CancellationToken]$Stop,
-        [string[]]$NotYetFolded = @(), [string]$OnlyOf = '')
+        [string[]]$NotYetFolded = @(), [string]$OnlyOf = '', $RepeatFolders = @())
     $kept = [System.Collections.Generic.List[object]]::new()
     $outside = [System.Collections.Generic.List[object]]::new()
     $forPeriod = 0
     $pastBounds = 0
     $waiting = 0
+    $waitingRepeats = 0
     # Nearly every row is a moment, held against these without a call.
     $utcBound = Get-WindowBound -KnownUtc $true -DateWindow $DateWindow
     $marginBound = Get-WindowBound -KnownUtc $false -DateWindow $DateWindow
@@ -163,7 +166,7 @@ function Select-RowInWindow {
         $placement = $bound['Kept']
         if (($null -ne $bound['From'] -and $time -lt $bound['From']) -or ($null -ne $bound['To'] -and $time -gt $bound['To'])) { $placement = 'Outside' }
 
-        $hasPeriod = $null -ne $row['Attempts'] -or $null -ne $row['EngineErrors'] -or $null -ne $row['Records'][0]['PeriodEnd']
+        $hasPeriod = $null -ne $row['Attempts'] -or $null -ne $row['Repeats'] -or $null -ne $row['EngineErrors'] -or $null -ne $row['Records'][0]['PeriodEnd']
         foreach ($action in $row['Actions']) { if ($EndKindsOf.ContainsKey($action)) { $hasPeriod = $true } }
         $period = $null
         if ($hasPeriod) { $period = Get-RowPeriod -Row $row -EndKindsOf $EndKindsOf -UtcFields $UtcFields }
@@ -182,13 +185,16 @@ function Select-RowInWindow {
         if ($placement -ceq 'Outside') {
             $isWaiting = $false
             foreach ($kind in $NotYetFolded) { if ($row['Records'][0]['Kinds'] -ccontains $kind) { $isWaiting = $true } }
-            if ($isWaiting) { $waiting++; $kept.Add($row) } else { $outside.Add($row) }
+            $isRepeat = $false
+            foreach ($folder in $RepeatFolders) { if ($folder.IsOfKind($row)) { $isRepeat = $true } }
+            if ($isWaiting) { $waiting++ } elseif ($isRepeat) { $waitingRepeats++ }
+            if ($isWaiting -or $isRepeat) { $kept.Add($row) } else { $outside.Add($row) }
             continue
         }
         if ($placement -ceq 'KeptOnMargin') { Add-RowCaveat -Row $row -Caveat ('time: kept on the date window''s margin (' + $row['TimeLabel'] + ')') }
         $kept.Add($row)
     }
-    return @{ Rows = $kept; Outside = $outside; ForPeriod = $forPeriod; PastBounds = $pastBounds; Waiting = $waiting }
+    return @{ Rows = $kept; Outside = $outside; ForPeriod = $forPeriod; PastBounds = $pastBounds; Waiting = $waiting; WaitingRepeats = $waitingRepeats }
 }
 
 function Get-EndKind {
@@ -208,24 +214,26 @@ function Get-EndKind {
 
 function Get-RowInWindow {
     # Select-RowInWindow's answer for $Run.Rows, with the run's own tables,
-    # counts and stop. -Choice: its -NotYetFolded or -OnlyOf.
-    param([hashtable]$Run, [hashtable]$Choice)
+    # counts and stop. -Choice: its -NotYetFolded, with -RepeatFolders, or -OnlyOf.
+    # -Rows: some of them, where not all are asked.
+    param([hashtable]$Run, [hashtable]$Choice = @{}, $Rows = $Run.Rows)
     $endKindsOf = Get-EndKind -ActionPeriods $ActionPeriods -BroaderActions $BroaderActions
     $counts = $Run.Progress.Counts
     if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
     $stop = [System.Threading.CancellationToken]::None
     if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
-    return Select-RowInWindow -Rows $Run.Rows -EndKindsOf $endKindsOf -UtcFields $Run['UtcFields'] -DateWindow $Run.DateWindow -Counts $counts -Stop $stop @Choice
+    return Select-RowInWindow -Rows $Rows -EndKindsOf $endKindsOf -UtcFields $Run['UtcFields'] -DateWindow $Run.DateWindow -Counts $counts -Stop $stop @Choice
 }
 
 function Invoke-RowDateWindow {
     # The step 'applying the date window': takes the rows outside it out of
     # $Run.Rows, into $Run.RowsOutside, once every row is made and whole, but for
-    # refused logons, which Invoke-RefusedLogonRun takes out once it has folded
-    # them. With no date window it changes nothing. What it did is in the run log.
+    # refused logons and the actions of $FoldedKinds, which Invoke-RefusedLogonRun
+    # and Invoke-RepeatFold take out once they have folded them. With no date
+    # window it changes nothing. What it did is in the run log.
     param([hashtable]$Run)
     if ($null -eq $Run.DateWindow -or $null -eq $Run['Rows']) { return }
-    $selected = Get-RowInWindow -Run $Run -Choice @{ NotYetFolded = [string[]]@(foreach ($kindOfRun in $AttemptRuns) { $kindOfRun['RecordKind'] }) }
+    $selected = Get-RowInWindow -Run $Run -Choice @{ NotYetFolded = [string[]]@(foreach ($kindOfRun in $AttemptRuns) { $kindOfRun['RecordKind'] }); RepeatFolders = (Get-RepeatFolder -Run $Run) }
     $Run.Rows = $selected['Rows']
     $Run.RowsOutside = $selected['Outside']
     $lines = @(
@@ -234,5 +242,6 @@ function Invoke-RowDateWindow {
         'reaching past a bound: {0}' -f (Format-Count $selected['PastBounds'])
     )
     if ($selected['Waiting'] -gt 0) { $lines += 'refused logons outside it, told once they are folded: {0}' -f (Format-Count $selected['Waiting']) }
+    if ($selected['WaitingRepeats'] -gt 0) { $lines += 'repeated actions outside it, told once they are folded: {0}' -f (Format-Count $selected['WaitingRepeats']) }
     Write-RunLogField 'Outside window' ($lines -join "`n")
 }

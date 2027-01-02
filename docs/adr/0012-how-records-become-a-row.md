@@ -112,7 +112,9 @@ repeat on most rows and give the analyst nothing to act on.
   of its own in its place, with one exception, refused logons: which of
   them make one row, and which of them a logon came directly after, are
   its own choices (ADR 0011), and claim nothing of how their records
-  relate (added 2026-12-22). The run log
+  relate (added 2026-12-22). Actions alike in everything but the time, told as
+  one (ADR 0011), are another such choice: nothing is joined, each stays
+  an action of its own in their number (added 2027-01-02). The run log
   and the overview count the ties each rule made, one for each record it
   joined to an action's others (amended 2026-12-23: it read "the rows
   each rule made"), and the overview gives each rule's certainty once; a
@@ -726,9 +728,10 @@ repeat on most rows and give the analyst nothing to act on.
   and never by how long an action went on, so that a kind reads the same way
   throughout: a scheduled task's run, a Remote Desktop logon or reconnect,
   whose end is the time its connection had ended by, several refused logons
-  told as one action (ADR 0011), and a use that SRUM recorded more than once,
+  told as one action (ADR 0011), several actions alike in everything but the time
+  (ADR 0011; added 2027-01-02), and a use that SRUM recorded more than once,
   whose two rows stand at its first and its last record. A PowerShell script
-  block's run, a network logon and a process have one row: most are over within
+  block's run, a single network logon and a process have one row: most are over within
   seconds, and a second row for each would tell little. A use that SRUM
   recorded once has one row too, and is not counted as without an end. It stays
   one action: both rows have its account, criticality, indicator matches, caveats, records and Details, the
@@ -748,7 +751,7 @@ repeat on most rows and give the analyst nothing to act on.
   Where the last row's time is one by which the action had ended, the length is
   the longest it can have been, `at most 8 h 5 min`, rounded up; of a use it is
   the time between its first and its last record, `over 3 h`. Refused logons
-  give none: nothing went on between them.
+  and actions alike give none: nothing went on between them.
   An action whose records show its end alone has one row, at that time, whose
   Descriptor says that the start is not recorded: a second row, and a length,
   would give it a start that nothing shows.

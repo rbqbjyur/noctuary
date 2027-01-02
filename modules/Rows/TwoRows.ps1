@@ -11,7 +11,7 @@
 function Invoke-RowPair {
     # The step 'pairing the first and last rows', once every row is whole: gives
     # each row of an action with two ends (TwoRows in $ActionPeriods), and of
-    # several refused logons, its last row, a copy of it at the time of the end,
+    # several refused logons or actions alike, its last row, a copy of it at the time of the end,
     # and its Part; a use that SRUM recorded once stays one row. With a date
     # window one of the two outside it is marked so; where both are, the
     # period spans it, and the first is to stand for the action. An action of
@@ -29,7 +29,7 @@ function Invoke-RowPair {
         if ($counts[0] % 1000 -eq 0) { $stop.ThrowIfCancellationRequested() }
         $counts[0]++
         $action = $row['Actions'][0]
-        $isRun = $null -ne $row['Attempts']
+        $isRun = $null -ne $row['Attempts'] -or $null -ne $row['Repeats']
         if (-not $isRun -and -not $withTwoRows.ContainsKey($action)) { continue }
         $ends = @()
         if (-not $isRun -and $endKindsOf[$action].Count -gt 0) {

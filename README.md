@@ -146,7 +146,7 @@ version, so replace the folder as a whole.
 |---|---|
 | `-InputPath` | The collection or files to read (see [What it reads](#what-it-reads)). The only one that can be given by position. |
 | `-OutputPath` | Where the run folder is created. Default: the current directory, then the script's folder, then `%TEMP%`, passing over one that is inside the input or the Windows folder. |
-| `-StartUtc`, `-EndUtc` | The date window, both ends included: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or `yyyy-MM-dd HH:mm:ss`, UTC. A time not known to be UTC is kept from 12 hours before the start to 14 hours after the end, with a caveat. These are shown whole where any part of them is inside: a scheduled task's run, the run of a PowerShell script block whose stop is logged, a Remote Desktop logon or reconnect up to the end of its connection, a network logon up to its logoff, a process up to its exit, a PowerShell engine up to the last error it logged, a use from SRUM, and refused logons told as one row. Any of the first six that began before the start, with no end (for an engine, no error) in the records noctuary reads, is not shown. |
+| `-StartUtc`, `-EndUtc` | The date window, both ends included: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or `yyyy-MM-dd HH:mm:ss`, UTC. A time not known to be UTC is kept from 12 hours before the start to 14 hours after the end, with a caveat. These are shown whole where any part of them is inside: a scheduled task's run, the run of a PowerShell script block whose stop is logged, a Remote Desktop logon or reconnect up to the end of its connection, a network logon up to its logoff, a process up to its exit, a PowerShell engine up to the last error it logged, a use from SRUM, and refused logons or repeated routine actions told as one action. Any of the first six that began before the start, with no end (for an engine, no error) in the records noctuary reads, is not shown. |
 | `-ToolsFolder` | A folder holding the tools, used instead of `PATH`. |
 | `-IndicatorPath` | Case indicators: a UTF-8 text file, one literal value per line (a file name, an address, an account, a file's SHA-1). A file is found by its SHA-1 only where Amcache holds one (see [What the output shows](#what-the-output-shows)). `#` starts a comment line. |
 | `-Ods` | Also write the outputs as two workbooks for LibreOffice Calc (see [Opening the output](#opening-the-output)). |
@@ -472,6 +472,19 @@ were for its account, by name alone, since that account last logged on from ther
 and how many for other accounts.
 With a date window, an action any part of which is inside keeps all its refused
 logons and says how many of them are in the window.
+
+Network logons of another host's computer account that are alike in everything but the
+time are told the same way: a row at the first and one at the last, with their number
+and the longest session. Account, address, authentication package, level, indicator
+matches and caveats are the same for all of them. A pause of an hour, or a stop or
+start of the host, begins a new one. A logon that differs, or whose session lasted
+over an hour, keeps a row of its own. A name that ends in `$` is not enough: a
+record has to show the account as a computer's, or a service ticket to have been
+issued for it, which a managed service account can give too.
+
+So are failed security intelligence updates of one error and one source (a pause of six
+hours begins a new one), failures to open a share on another host, by share, reason
+and status, and the error reports `WUDFVerifierFailure` of the same parameters.
 
 ## Indicators, criticality and noise
 
